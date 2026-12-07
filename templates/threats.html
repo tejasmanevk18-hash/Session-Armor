@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import stat, empty %}
+{% block title %}Detection Analysis{% endblock %}
+{% block page_title %}Detection Analysis{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <p class="page-intro mb-0">Review detection signals and protection results.</p>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('incidents.page') }}"><i class="bi bi-exclamation-shield me-1"></i>Security alerts</a>
+</div>
+<form class="d-flex flex-wrap gap-2 align-items-center mb-3" method="get">
+  <select class="form-select form-select-sm w-auto" name="range" aria-label="Time range" data-autosubmit-plain>
+    {% for key, label in ranges.items() %}<option value="{{ key }}" {{ 'selected' if key == range_key }}>{{ label }}</option>{% endfor %}
+  </select>
+  <select class="form-select form-select-sm w-auto" name="sim" aria-label="Simulation data" data-autosubmit-plain><option value="1" {{ 'selected' if include_sim }}>Include simulated</option><option value="0" {{ 'selected' if not include_sim }}>Real only</option></select>
+  {% if admin %}<button class="btn btn-sa btn-sm ms-auto" type="button" id="scan-btn"><i class="bi bi-search me-1"></i>Run posture scan</button>{% endif %}
+</form>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">{{ stat('Security status', status.label, 'bi-shield-check', 'ok' if status.level == 'secure' else 'warn' if status.level == 'elevated' else 'danger', status.text) }}</div>
+  <div class="col-6 col-xl-3">{{ stat('Blocked attempts', cards.blocked_attempts, 'bi-shield-x', 'danger', 'In the selected period') }}</div>
+  <div class="col-6 col-xl-3">{{ stat('Open incidents', cards.open_incidents, 'bi-exclamation-octagon', 'warn', 'Waiting for review') }}</div>
+  <div class="col-6 col-xl-3">{{ stat('Unbound active sessions', unbound_sessions, 'bi-unlock', 'cyan', 'No verified device yet') }}</div>
+</div>
+
+<div class="panel mb-3" id="scan-panel" hidden>
+  <div class="panel-head"><h2>Posture scan</h2><span class="text-muted small" id="scan-time"></span></div>
+  <div class="panel-body" id="scan-body"></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="panel h-100">
+      <div class="panel-head"><h2>Detection signals</h2><span class="text-muted small">What the engine watches, and what it has caught</span></div>
+      <div class="table-wrap"><table class="sa-table">
+        <thead><tr><th>Signal</th><th>How it works</th><th class="num">Events</th><th>Last seen</th><th>State</th></tr></thead>
+        <tbody>{% for s in signals %}
+          <tr><td class="fw-semibold text-nowrap"><i class="bi {{ s.icon }} me-2 text-muted"></i>{{ s.name }}</td>
+          <td class="text-muted small" style="max-width:360px">{{ s.text }}</td>
+          <td class="num">{{ s.count }}</td><td class="text-nowrap">{{ s.last_seen|dt('%d %b, %H:%M') if s.last_seen else '-' }}</td>
+          <td>{% if s.count %}<span class="badge-sa b-medium">Triggered</span>{% else %}<span class="badge-sa b-low">Quiet</span>{% endif %}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-head"><h2>Events by signal</h2></div>
+      <div class="panel-body">
+        {% if chart.counts|sum %}<div class="chart-box"><canvas id="signalChart" aria-label="Events per detection signal"></canvas></div>
+        {% else %}{{ empty('bi-bullseye', 'No detections', 'Triggered signals are charted here.') }}{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-head"><h2>Sources of blocked requests</h2></div>
+      {% if sources %}
+      <div class="table-wrap"><table class="sa-table">
+        <thead><tr><th>IP address</th><th class="num">Blocked</th><th>Last seen</th></tr></thead>
+        <tbody>{% for s in sources %}<tr><td class="mono">{{ s.ip_address }}{% if s.sim_n == s.n %} <span class="badge-sa b-sim">Simulated</span>{% endif %}</td><td class="num">{{ s.n }}</td><td>{{ s.last_seen|dt('%d %b, %H:%M') }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <p class="secure-note px-3 pb-3 mb-0">Addresses are shown for context only. They can be shared, spoofed or change legitimately, so Session Armor never uses them as proof of identity.</p>
+      {% else %}{{ empty('bi-globe2', 'No blocked requests', 'Sources appear after the server rejects a request.') }}{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-head"><h2>Detection thresholds</h2><a class="small" href="{{ url_for('account.settings') }}">Change in settings</a></div>
+      <div class="panel-body">
+        <dl class="kv mb-0">{% for key, sp in spec.items() %}<dt>{{ sp.label }}</dt><dd>{{ 'On' if settings[key] and sp.get('boolean') else 'Off' if sp.get('boolean') else settings[key] }}</dd>{% endfor %}</dl>
+      </div>
+    </div>
+  </div>
+</div>
+<script id="signal-data" type="application/json">{{ chart|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.js/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/threats.js') }}"></script>
+{% endblock %}

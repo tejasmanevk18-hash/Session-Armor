@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, empty, pager, flags %}
+{% block title %}Session History{% endblock %}
+{% block page_title %}Session History{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <p class="page-intro mb-0">Review past sessions and sign-in attempts.</p>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('sessions.monitor') }}">Session monitor</a>
+</div>
+<ul class="nav nav-pills mb-3 gap-2">
+  <li class="nav-item"><a class="btn btn-sm {{ 'btn-sa' if tab == 'sessions' else 'btn-ghost' }}" href="{{ url_for('sessions.history', tab='sessions') }}">Sessions</a></li>
+  <li class="nav-item"><a class="btn btn-sm {{ 'btn-sa' if tab == 'logins' else 'btn-ghost' }}" href="{{ url_for('sessions.history', tab='logins') }}">Sign-in activity</a></li>
+</ul>
+
+{% if tab == 'logins' %}
+<div class="panel">
+  <div class="panel-head"><h2>Recent sign-in attempts</h2><span class="text-muted small">Latest 15</span></div>
+  {% if logins %}
+  <div class="table-wrap"><table class="sa-table">
+    <thead><tr><th>Time</th><th>Username</th><th>Result</th><th>Reason</th><th>IP address</th><th>Browser</th></tr></thead>
+    <tbody>{% for l in logins %}
+      <tr><td class="text-nowrap">{{ l.created_at|dt }}</td><td>{{ l.username }}</td>
+      <td>{{ badge('allowed' if l.success else 'blocked', 'Success' if l.success else 'Failed') }}</td><td>{{ l.reason }}</td><td class="mono">{{ l.ip_address }}</td>
+      <td class="text-muted small" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ l.user_agent }}">{{ l.user_agent }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty('bi-box-arrow-in-right', 'No sign-ins recorded', 'Sign-in attempts, successful or not, are logged here.') }}{% endif %}
+</div>
+{% else %}
+<div class="panel">
+  <form class="filter-bar" method="get">
+    <input type="hidden" name="tab" value="sessions">
+    <input class="form-control search" type="search" name="q" value="{{ q }}" placeholder="Search user, device, IP or session ID" aria-label="Search history">
+    <select class="form-select" name="status" aria-label="Status filter">
+      {% for v, l in (('all','All statuses'),('active','Active'),('expired','Expired'),('revoked','Revoked')) %}<option value="{{ v }}" {{ 'selected' if v == status }}>{{ l }}</option>{% endfor %}
+    </select>
+    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="lab" name="lab" value="1" {{ 'checked' if lab }}><label class="form-check-label small text-muted" for="lab">Include lab test sessions</label></div>
+    <button class="btn btn-sa btn-sm" type="submit">Apply</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('sessions.history') }}">Reset</a>
+  </form>
+  {% if sessions %}
+  <div class="table-wrap"><table class="sa-table">
+    <thead><tr><th>Session ID</th><th>User</th><th>Device</th><th>Created</th><th>Ended / expires</th><th>Status</th><th>How it ended</th><th>IP</th></tr></thead>
+    <tbody>{% for s in sessions %}
+      <tr><td class="mono">{{ s.public_id|mask }} {{ flags(s.is_test) }}</td><td>{{ s.username }}</td><td>{{ s.device_name or '-' }}</td>
+      <td class="text-nowrap">{{ s.created_at|dt('%d %b, %H:%M') }}</td>
+      <td class="text-nowrap">{{ (s.revoked_at or s.expires_at)|dt('%d %b, %H:%M') }}</td>
+      <td>{{ badge(s.effective_status) }}</td><td class="text-muted small">{{ s.revoked_reason or ('running' if s.effective_status == 'active' else '-') }}</td><td class="mono">{{ s.ip_address }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {{ pager(page) }}
+  {% else %}{{ empty('bi-clock-history', 'No sessions found', 'Sessions appear here as soon as someone signs in.') }}{% endif %}
+</div>
+{% endif %}
+{% endblock %}

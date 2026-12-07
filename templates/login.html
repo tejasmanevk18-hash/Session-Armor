@@ -1,0 +1,43 @@
+{% extends 'auth_base.html' %}
+{% from '_macros.html' import flashes, ic %}
+{% block title %}Sign in{% endblock %}
+
+{% block card %}
+<div class="card-top"><span>Don't have an account?</span> <a href="{{ url_for('auth.register') }}">Sign Up {{ ic('arrow') }}</a></div>
+
+<div class="card-body">
+  <div class="card-head">
+    <img class="card-mark" src="{{ url_for('static', filename='images/logo.svg') }}" alt="Session Armor" width="52" height="52">
+    <h2>Welcome back</h2>
+    <p>Sign in to secure your browser session.</p>
+  </div>
+
+  {{ flashes('auth') }}
+  {% if error %}<div class="au-alert au-danger" role="alert">{{ ic('x-circle') }}<div>{{ error }}</div></div>{% endif %}
+
+  <form method="post" action="{{ url_for('auth.login') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+    <div class="field">
+      {{ ic('mail') }}
+      <input id="username" name="username" type="text" value="{{ username }}" placeholder="Email Address" aria-label="Email address" autocomplete="username" maxlength="254" required autofocus>
+    </div>
+    <div class="field">
+      {{ ic('lock') }}
+      <input id="password" name="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" maxlength="256" required>
+      <button type="button" class="peek" data-toggle-password="password" aria-controls="password" aria-pressed="false" aria-label="Show password">{{ ic('eye') }}</button>
+    </div>
+
+    <div class="row-between">
+      <label class="check"><input type="checkbox" name="remember" value="1"><span class="box"></span>Remember Me</label>
+      <a class="link" href="{{ url_for('auth.forgot_password') }}">Forgot Password?</a>
+    </div>
+
+    <button class="btn-signin" type="submit"><span>Sign In</span>{{ ic('arrow') }}</button>
+  </form>
+
+  <div class="keynote" id="keychip" role="status">{{ ic('key') }}<span>Checking this browser for a device key&hellip;</span></div>
+  <p class="card-foot">Your session is protected by this browser's verified device key.</p>
+</div>
+{% endblock %}

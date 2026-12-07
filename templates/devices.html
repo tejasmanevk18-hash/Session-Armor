@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, empty %}
+{% block title %}Devices{% endblock %}
+{% block page_title %}Device Management{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <p class="page-intro mb-0">Register and verify browsers that can protect your sessions.</p>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('protection.page') }}">Protection</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="panel h-100" id="this-browser" data-bound-device="{{ bound_device_id or '' }}">
+      <div class="panel-head"><h2>This browser</h2><span class="badge-sa b-sim" id="wc-support">Checking&hellip;</span></div>
+      <div class="panel-body">
+        <dl class="kv mb-3">
+          <dt>Browser key</dt><dd id="st-key">Checking&hellip;</dd>
+          <dt>Registered</dt><dd id="st-reg">-</dd>
+          <dt>This session</dt><dd id="st-bind">{% if session_bound %}<span class="badge-sa b-verified"><i class="bi bi-lock-fill"></i> Bound to a verified device</span>{% else %}<span class="badge-sa b-unverified">Not bound</span>{% endif %}</dd>
+        </dl>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-sa btn-sm" id="btn-register" type="button" hidden><i class="bi bi-key me-1"></i>Create key and register</button>
+          <button class="btn btn-sa btn-sm" id="btn-verify" type="button" hidden><i class="bi bi-patch-check me-1"></i>Verify this browser</button>
+          <button class="btn btn-danger-soft btn-sm" id="btn-reset" type="button" hidden><i class="bi bi-trash3 me-1"></i>Forget local key</button>
+        </div>
+        <details class="device-advanced mt-3">
+          <summary>Advanced device checks</summary>
+          <p class="secure-note mt-2">A private key stays in this browser; the server stores its public key. Keys belong to one origin, so <span class="mono">localhost</span> and <span class="mono">127.0.0.1</span> use separate keys.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-ghost btn-sm" id="btn-signed" type="button" hidden><i class="bi bi-send-check me-1"></i>Send signed request</button>
+            <button class="btn btn-ghost btn-sm" id="btn-replay" type="button" hidden><i class="bi bi-arrow-repeat me-1"></i>Test replay rejection</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <details class="panel h-100 device-advanced">
+      <summary class="panel-head"><h2>Request log</h2><span class="text-muted small">Advanced</span></summary>
+      <div class="panel-body">
+        <div class="d-flex justify-content-end mb-2"><button class="btn btn-ghost btn-sm" id="btn-clear-log" type="button">Clear</button></div>
+        <pre class="code" id="proto-log" style="min-height:210px;max-height:300px;overflow:auto" aria-live="polite">No requests yet.</pre>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>Registered devices</h2><span class="text-muted small">{{ devices|length }} device{{ '' if devices|length == 1 else 's' }}</span></div>
+  {% if devices %}
+  <div class="table-wrap"><table class="sa-table" id="device-table">
+    <thead><tr><th>Device</th><th>Browser</th>{% if current_user['role'] == 'admin' %}<th>Owner</th>{% endif %}<th>Registered</th><th>Verification</th><th>Last active</th><th>Trust</th><th>Key</th><th></th></tr></thead>
+    <tbody>
+    {% for d in devices %}
+      <tr data-uid="{{ d.device_uid }}">
+        <td class="fw-semibold">{{ d.name }}{% if d.id == bound_device_id %} <span class="badge-sa b-current">This session</span>{% endif %}{% if d.bound_sessions %}<div class="text-muted small fw-normal">{{ d.bound_sessions }} active session{{ '' if d.bound_sessions == 1 else 's' }}</div>{% endif %}</td>
+        <td>{{ d.browser }}</td>
+        {% if current_user['role'] == 'admin' %}<td>{{ d.username }}</td>{% endif %}
+        <td class="text-nowrap">{{ d.registered_at|dt('%d %b %Y') }}</td>
+        <td>{{ badge(d.verification_status) }}</td>
+        <td class="text-nowrap">{{ d.last_active_at|dt('%d %b, %H:%M') if d.last_active_at else 'Never' }}</td>
+        <td>{{ badge(d.trust_status) }}</td>
+        <td class="mono text-muted">{{ d.key_fingerprint[:12] }}</td>
+        <td class="text-end text-nowrap">
+          {% if d.user_id == current_user['id'] %}<button class="btn btn-ghost btn-sm" data-rename="{{ d.device_uid }}" data-name="{{ d.name }}" title="Rename"><i class="bi bi-pencil"></i></button>{% endif %}
+          {% if d.trust_status != 'revoked' %}<button class="btn btn-ghost btn-sm" title="Revoke trust" data-post="{{ url_for('devices.revoke_trust', uid=d.device_uid) }}" data-danger data-confirm-title="Revoke device trust" data-confirm="Sessions bound to this device will be refused on protected endpoints until it is verified again." data-confirm-label="Revoke trust"><i class="bi bi-shield-slash"></i></button>{% endif %}
+          <button class="btn btn-danger-soft btn-sm" title="Remove" data-post="{{ url_for('devices.delete', uid=d.device_uid) }}" data-method="DELETE" data-danger data-confirm-title="Remove device" data-confirm="The public key is deleted from the server. The browser keeps its private key until you forget it." data-confirm-label="Remove"><i class="bi bi-trash3"></i></button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}{{ empty('bi-shield-lock', 'No devices registered', 'Create a key above to register this browser.') }}{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/devices.js') }}"></script>{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, empty, flags, sev %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-heading">
+  <div>
+    <p class="eyebrow">OVERVIEW</p>
+    <h2>Security at a glance</h2>
+    <p class="text-muted mb-0">Live protection status and recent activity.</p>
+  </div>
+  <div class="dashboard-refresh">
+    <span class="text-muted small">Updated <time id="dashboard-updated">{{ data.generated_at|dt('%H:%M') }}</time></span>
+    <button class="btn btn-ghost btn-sm" type="button" id="dashboard-refresh"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+  </div>
+</div>
+<div class="alert alert-danger py-2" id="dashboard-error" role="alert" hidden></div>
+
+{% set compact = true %}
+{% include '_protection_panel.html' %}
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <section class="panel feed-panel h-100" aria-labelledby="dashboard-alerts-title">
+      <div class="panel-head">
+        <h2 id="dashboard-alerts-title">Security alerts</h2>
+        <a class="small" href="{{ url_for('incidents.page') }}">View all</a>
+      </div>
+      <div class="activity-feed" id="dashboard-alerts">
+        {% for alert in protection_status.alerts[:5] %}
+        <article class="feed-row">
+          <span class="activity-marker {{ 'high' if alert.level == 'dangerous' or alert.level in ('high','critical') else 'medium' if alert.level == 'suspicious' or alert.level == 'medium' else 'low' }}"></span>
+          <div class="feed-content">
+            <div class="feed-title">{{ alert.title }}{% if alert.count > 1 %}<span class="text-muted"> &times;{{ alert.count }}</span>{% endif %}</div>
+            <div class="feed-detail">{{ alert.detail }}</div>
+            <time class="feed-time">{{ alert.at|dt('%d %b, %H:%M') }}</time>
+          </div>
+        </article>
+        {% else %}
+        <div class="feed-empty"><i class="bi bi-shield-check"></i><span>No security alerts.</span></div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+  <div class="col-lg-7">
+    <section class="panel feed-panel h-100" aria-labelledby="dashboard-activity-title">
+      <div class="panel-head">
+        <h2 id="dashboard-activity-title">Security activity</h2>
+        <a class="small" href="{{ url_for('events.logs') }}">Activity history</a>
+      </div>
+      <div class="activity-feed" id="dashboard-activity">
+        {% for event in data.recent_events[:6] %}
+        <article class="feed-row">
+          <span class="activity-marker {{ 'high' if event.severity in ('high','critical') else 'medium' if event.severity == 'medium' else 'low' }}"></span>
+          <div class="feed-content">
+            <div class="feed-title">{{ event.title }} {{ flags(event.is_simulated) }}</div>
+            <div class="feed-detail">{{ event.detail or event.event_type|label }}</div>
+            <div class="feed-detail">{{ event.event_type }} · {{ event.browser }} · {{ event.device }} · {{ event.outcome }}</div>
+            <time class="feed-time">{{ event.created_at|dt('%d %b, %H:%M') }}</time>
+          </div>
+          {{ sev(event.severity) }}
+          {{ badge('open' if event.status == 'under_investigation' else 'reviewed' if event.status == 'resolved' else 'info', event.status_label) }}
+        </article>
+        {% else %}
+        <div class="feed-empty"><i class="bi bi-clock-history"></i><span>No recent activity.</span></div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+
+<script id="dash-data" type="application/json">{{ {'range': range_key, 'sim': include_sim}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

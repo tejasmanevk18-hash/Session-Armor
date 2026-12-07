@@ -1,0 +1,406 @@
+[
+ {
+  "host": "www.google.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "accounts.google.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "paypal.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "www.paypal.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "github.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "docs.python.org",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "en.wikipedia.org",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "pineapple.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "support.example.co.uk",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "localhost",
+  "scheme": "http",
+  "signals": {
+   "has_password_field": true
+  },
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "127.0.0.1",
+  "scheme": "http",
+  "signals": {
+   "has_password_field": true
+  },
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "192.168.1.10",
+  "scheme": "http",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "intranet",
+  "scheme": "http",
+  "signals": {},
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ },
+ {
+  "host": "paypa1.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "dangerous",
+  "must_include": [
+   "LOOKALIKE_DOMAIN"
+  ],
+  "score": 60,
+  "reasons": [
+   "LOOKALIKE_DOMAIN"
+  ]
+ },
+ {
+  "host": "g00gle.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "dangerous",
+  "must_include": [
+   "LOOKALIKE_DOMAIN"
+  ],
+  "score": 60,
+  "reasons": [
+   "LOOKALIKE_DOMAIN"
+  ]
+ },
+ {
+  "host": "rnicrosoft.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "dangerous",
+  "must_include": [
+   "LOOKALIKE_DOMAIN"
+  ],
+  "score": 60,
+  "reasons": [
+   "LOOKALIKE_DOMAIN"
+  ]
+ },
+ {
+  "host": "faceb00k.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "dangerous",
+  "must_include": [
+   "LOOKALIKE_DOMAIN"
+  ],
+  "score": 60,
+  "reasons": [
+   "LOOKALIKE_DOMAIN"
+  ]
+ },
+ {
+  "host": "paypal.com.account-verify.xyz",
+  "scheme": "https",
+  "signals": {},
+  "level": "dangerous",
+  "must_include": [
+   "BRAND_IN_SUBDOMAIN"
+  ],
+  "score": 75,
+  "reasons": [
+   "SUSPICIOUS_TLD",
+   "BRAND_IN_SUBDOMAIN",
+   "SENSITIVE_KEYWORD"
+  ]
+ },
+ {
+  "host": "paypal-login.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "dangerous",
+  "must_include": [
+   "BRAND_KEYWORD_COMBO"
+  ],
+  "score": 65,
+  "reasons": [
+   "BRAND_KEYWORD_COMBO",
+   "SENSITIVE_KEYWORD"
+  ]
+ },
+ {
+  "host": "secure-amazon-verify.net",
+  "scheme": "https",
+  "signals": {},
+  "level": "dangerous",
+  "must_include": [
+   "BRAND_KEYWORD_COMBO"
+  ],
+  "score": 65,
+  "reasons": [
+   "BRAND_KEYWORD_COMBO",
+   "SENSITIVE_KEYWORD"
+  ]
+ },
+ {
+  "host": "paypalsecure.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "dangerous",
+  "must_include": [
+   "BRAND_KEYWORD_COMBO"
+  ],
+  "score": 65,
+  "reasons": [
+   "BRAND_KEYWORD_COMBO",
+   "SENSITIVE_KEYWORD"
+  ]
+ },
+ {
+  "host": "amazonn.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "suspicious",
+  "must_include": [
+   "BRAND_TYPO"
+  ],
+  "score": 45,
+  "reasons": [
+   "BRAND_TYPO"
+  ]
+ },
+ {
+  "host": "apple-pie.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [
+   "BRAND_HYPHENATED"
+  ],
+  "score": 20,
+  "reasons": [
+   "BRAND_HYPHENATED"
+  ]
+ },
+ {
+  "host": "203.0.113.9",
+  "scheme": "http",
+  "signals": {},
+  "level": "suspicious",
+  "must_include": [
+   "IP_HOST",
+   "NOT_HTTPS"
+  ],
+  "score": 55,
+  "reasons": [
+   "NOT_HTTPS",
+   "IP_HOST"
+  ]
+ },
+ {
+  "host": "203.0.113.9",
+  "scheme": "https",
+  "signals": {
+   "has_password_field": true
+  },
+  "level": "dangerous",
+  "must_include": [
+   "IP_HOST",
+   "SUSPICIOUS_LOGIN_PAGE"
+  ],
+  "score": 60,
+  "reasons": [
+   "IP_HOST",
+   "SUSPICIOUS_LOGIN_PAGE"
+  ]
+ },
+ {
+  "host": "shop.example.com",
+  "scheme": "http",
+  "signals": {},
+  "level": "safe",
+  "must_include": [
+   "NOT_HTTPS"
+  ],
+  "score": 25,
+  "reasons": [
+   "NOT_HTTPS"
+  ]
+ },
+ {
+  "host": "shop.example.com",
+  "scheme": "http",
+  "signals": {
+   "has_password_field": true
+  },
+  "level": "dangerous",
+  "must_include": [
+   "INSECURE_LOGIN"
+  ],
+  "score": 90,
+  "reasons": [
+   "NOT_HTTPS",
+   "INSECURE_LOGIN",
+   "SUSPICIOUS_LOGIN_PAGE"
+  ]
+ },
+ {
+  "host": "bank-login.example.xyz",
+  "scheme": "https",
+  "signals": {
+   "has_password_field": true
+  },
+  "level": "suspicious",
+  "must_include": [
+   "SUSPICIOUS_LOGIN_PAGE"
+  ],
+  "score": 50,
+  "reasons": [
+   "SUSPICIOUS_TLD",
+   "SENSITIVE_KEYWORD",
+   "SUSPICIOUS_LOGIN_PAGE"
+  ]
+ },
+ {
+  "host": "xn--pypal-4ve.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [
+   "PUNYCODE"
+  ],
+  "score": 25,
+  "reasons": [
+   "PUNYCODE"
+  ]
+ },
+ {
+  "host": "a.b.c.d.e.example.com",
+  "scheme": "https",
+  "signals": {},
+  "level": "safe",
+  "must_include": [
+   "TOO_MANY_SUBDOMAINS"
+  ],
+  "score": 10,
+  "reasons": [
+   "TOO_MANY_SUBDOMAINS"
+  ]
+ },
+ {
+  "host": "example.com",
+  "scheme": "https",
+  "signals": {
+   "has_userinfo": true
+  },
+  "level": "safe",
+  "must_include": [
+   "URL_USERINFO"
+  ],
+  "score": 25,
+  "reasons": [
+   "URL_USERINFO"
+  ]
+ },
+ {
+  "host": "example.com",
+  "scheme": "https",
+  "signals": {
+   "has_password_field": true,
+   "form_cross_origin": true
+  },
+  "level": "suspicious",
+  "must_include": [
+   "FORM_POSTS_ELSEWHERE"
+  ],
+  "score": 30,
+  "reasons": [
+   "FORM_POSTS_ELSEWHERE"
+  ]
+ },
+ {
+  "host": "example.com",
+  "scheme": "https",
+  "signals": {
+   "has_password_field": false,
+   "form_cross_origin": true
+  },
+  "level": "safe",
+  "must_include": [],
+  "score": 0,
+  "reasons": []
+ }
+]

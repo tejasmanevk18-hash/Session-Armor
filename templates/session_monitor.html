@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, empty, pager, flags %}
+{% block title %}Session Monitor{% endblock %}
+{% block page_title %}Session Monitoring{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <p class="page-intro mb-0">Review active sessions and end any you do not recognize.</p>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('sessions.history') }}">Session history</a>
+</div>
+<div class="panel">
+  <form class="filter-bar" method="get">
+    <input class="form-control search" type="search" name="q" value="{{ q }}" placeholder="Search user, device, IP or session ID" aria-label="Search sessions">
+    <select class="form-select" name="status" aria-label="Status filter">
+      {% for v, l in (('active','Active'),('expired','Expired'),('revoked','Revoked'),('all','All statuses')) %}<option value="{{ v }}" {{ 'selected' if v == status }}>{{ l }}</option>{% endfor %}
+    </select>
+    <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="lab" name="lab" value="1" {{ 'checked' if lab }}><label class="form-check-label small text-muted" for="lab">Include lab test sessions</label></div>
+    <button class="btn btn-sa btn-sm" type="submit">Apply</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('sessions.monitor') }}">Reset</a>
+    <button type="button" class="btn btn-danger-soft btn-sm ms-auto" data-post="{{ url_for('sessions.revoke_others') }}" data-danger data-confirm-title="Sign out other sessions" data-confirm="Revoke every other active session on your account? This browser stays signed in." data-confirm-label="Revoke others"><i class="bi bi-box-arrow-right me-1"></i>Revoke my other sessions</button>
+  </form>
+  {% if sessions %}
+  <div class="table-wrap"><table class="sa-table">
+    <thead><tr><th>Session ID</th><th>User</th><th>Device</th><th>Created</th><th>Last activity</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr>
+        <td class="mono">{{ s.public_id|mask }}{% if s.is_current %} <span class="badge-sa b-current">This browser</span>{% endif %} {{ flags(s.is_test) }}</td>
+        <td>{{ s.username }}</td>
+        <td>{% if s.device_name %}{{ s.device_name }}{% else %}<span class="text-muted">Not bound</span>{% endif %}</td>
+        <td class="text-nowrap">{{ s.created_at|dt('%d %b, %H:%M') }}</td>
+        <td class="text-nowrap">{{ s.last_activity|dt('%d %b, %H:%M') }}</td>
+        <td class="text-nowrap">{{ s.expires_at|dt('%d %b, %H:%M') }}</td>
+        <td>{{ badge(s.effective_status) }}</td>
+        <td class="text-end">
+          {% if s.effective_status == 'active' %}
+          <button class="btn btn-danger-soft btn-sm" data-post="{{ url_for('sessions.revoke', session_id=s.id) }}" data-danger data-confirm-title="Revoke session" data-confirm="{{ 'This is your current session. You will be signed out.' if s.is_current else 'Revoke this session now? Its cookie will stop working immediately.' }}" data-confirm-label="Revoke">Revoke</button>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pager(page) }}
+  {% else %}{{ empty('bi-activity', 'No sessions match', 'Change the filters, or sign in from another browser to see a second session here.') }}{% endif %}
+</div>
+{% endblock %}

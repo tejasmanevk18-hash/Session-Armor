@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Session Armor">
+  <defs>
+    <linearGradient id="sa-edge" x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#34E6F7"/><stop offset=".55" stop-color="#2F8BFF"/><stop offset="1" stop-color="#2358E8"/>
+    </linearGradient>
+    <linearGradient id="sa-body" x1="32" y1="6" x2="32" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#17408F"/><stop offset="1" stop-color="#0B2154"/>
+    </linearGradient>
+    <linearGradient id="sa-lock" x1="32" y1="22" x2="32" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#CFF0FF"/><stop offset="1" stop-color="#58AEFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 3 55 11v19c0 15-10 26-23 31C19 56 9 45 9 30V11L32 3Z" fill="url(#sa-body)" stroke="url(#sa-edge)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 9.5 49.5 15.6V30c0 11.6-7.4 20.2-17.5 24.4C21.900 50.200 14.500 41.600 14.500 30V15.600L32 9.500Z" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M24.200 29v-4.200a7.800 7.800 0 0 1 15.600 0V29" stroke="url(#sa-lock)" stroke-width="3.600" stroke-linecap="round"/>
+  <rect x="20.500" y="28" width="23" height="17.500" rx="4.200" fill="url(#sa-lock)"/>
+  <circle cx="32" cy="35" r="2.700" fill="#0B2154"/>
+  <rect x="31" y="36" width="2" height="5.200" rx="1" fill="#0B2154"/>
+</svg>

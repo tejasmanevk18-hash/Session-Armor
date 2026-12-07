@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="popup.css"><title>Session Armor</title></head>
+<body>
+<header><img src="../icons/icon48.png" width="32" height="32" alt=""><div><div class="brand">Session <b>Armor</b></div><div class="tag">Browser protection</div></div></header>
+
+<section id="unpaired" hidden>
+  <p class="muted">Open <b>Protection</b> in Session Armor and select <b>Generate pairing code</b>.</p>
+  <label for="server">Session Armor address</label>
+  <input id="server" type="url" value="http://127.0.0.1:5000" spellcheck="false" autocomplete="off">
+  <label for="code">Pairing code</label>
+  <input id="code" type="text" placeholder="ABCD-EFGH" maxlength="12" spellcheck="false" autocomplete="off">
+  <button id="pair" class="primary">Pair this browser</button>
+  <p id="pair-msg" class="msg"></p>
+</section>
+
+<section id="paired" hidden>
+  <div id="status" class="status"><span class="dot"></span><div><b id="status-title">-</b><div id="status-text" class="muted"></div></div></div>
+  <label class="switch-row"><span>Browser protection</span><input id="enabled" type="checkbox" role="switch"><span class="sw"></span></label>
+  <div class="stats"><div><b id="n-checked">0</b><span>Pages checked</span></div><div><b id="n-flagged">0</b><span>Sites flagged</span></div></div>
+  <h2>Recent alerts</h2><ul id="alerts" class="list"></ul>
+  <h2>Ignored sites</h2><ul id="allow" class="list"></ul>
+  <div class="foot"><span id="sync" class="muted"></span><button id="sync-now" class="link">Sync now</button><button id="unpair" class="link danger">Unpair</button></div>
+</section>
+<p class="fine">Only flagged hostnames are sent, never passwords or page content.</p>
+<script src="popup.js"></script>
+</body></html>

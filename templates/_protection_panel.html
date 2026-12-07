@@ -1,0 +1,98 @@
+{% if compact %}
+<section class="panel protect protect-compact" id="protect" data-state="loading" aria-label="Protection status">
+  <div class="protect-compact-main">
+    <div class="protect-compact-copy">
+      <span class="protect-kicker"><i class="bi bi-shield-check me-1"></i>Protection status</span>
+      <div class="protect-state" id="pc-state" role="status">CHECKING&hellip;</div>
+      <p class="protect-sub" id="pc-sub">Checking this browser's protection status.</p>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <button class="btn btn-sa protect-btn" id="pc-toggle" type="button" disabled>START PROTECTION</button>
+        <a class="btn btn-ghost protect-btn" id="pc-verify" href="{{ url_for('devices.page') }}" hidden>Verify browser</a>
+      </div>
+      <ol class="pc-steps" id="pc-steps" hidden>
+        <li data-step="auth">Checking this device</li>
+        <li data-step="connect">Connecting protection</li>
+        <li data-step="monitor">Confirming status</li>
+      </ol>
+      <div class="protect-hint" id="pc-hint" role="status"></div>
+    </div>
+    <div class="protect-compact-device">
+      <span class="protect-kicker"><i class="bi bi-laptop me-1"></i>Connected browser</span>
+      <strong data-f="device_name">Checking&hellip;</strong>
+      <span data-f="device_browser">-</span>
+      <span class="badge-sa b-unverified" data-f="device_trust">-</span>
+      <a class="small" href="{{ url_for('devices.page') }}">Manage devices <i class="bi bi-arrow-up-right"></i></a>
+    </div>
+  </div>
+</section>
+{% else %}
+{# Protection Control. Every value is filled in by static/js/protection.js from /api/protection/status. #}
+<section class="panel protect" id="protect" data-state="loading" aria-label="Device protection control">
+  <div class="protect-grid">
+    <div class="protect-hero">
+      <div class="shield" id="pc-shield" aria-hidden="true">
+        <svg viewBox="0 0 200 220" width="190" height="209">
+          <defs>
+            <linearGradient id="pcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--pc-a)"/><stop offset="1" stop-color="var(--pc-b)"/></linearGradient>
+          </defs>
+          <circle class="shield-ring" cx="100" cy="110" r="92" fill="none" stroke="var(--pc-a)" stroke-width="2"/>
+          <circle class="shield-spin" cx="100" cy="110" r="92" fill="none" stroke="var(--pc-a)" stroke-width="3" stroke-linecap="round" stroke-dasharray="70 510"/>
+          <path class="shield-body" d="M100 22 L168 48 V108 C168 150 138 182 100 198 C62 182 32 150 32 108 V48 Z" fill="url(#pcg)" fill-opacity=".16" stroke="url(#pcg)" stroke-width="5" stroke-linejoin="round"/>
+          <path class="shield-check" d="M70 108 L92 130 L134 86" fill="none" stroke="url(#pcg)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="shield-slash" d="M72 84 L128 140 M128 84 L72 140" fill="none" stroke="url(#pcg)" stroke-width="9" stroke-linecap="round"/>
+          <path class="shield-dash" d="M74 112 H126" fill="none" stroke="url(#pcg)" stroke-width="9" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="protect-state" id="pc-state" role="status">CHECKING&hellip;</div>
+      <div class="protect-sub" id="pc-sub">Checking this browser's protection status.</div>
+      <button class="btn btn-sa btn-lg protect-btn" id="pc-toggle" type="button" disabled>START PROTECTION</button>
+      <a class="btn btn-ghost protect-btn" id="pc-verify" href="{{ url_for('devices.page') }}" hidden><i class="bi bi-shield-lock me-1"></i>Verify this device first</a>
+      <ol class="pc-steps" id="pc-steps" hidden>
+        <li data-step="auth">Authenticating this device</li>
+        <li data-step="connect">Establishing the protection session</li>
+        <li data-step="monitor">Starting security monitoring</li>
+      </ol>
+      <div class="protect-hint" id="pc-hint"></div>
+    </div>
+
+    <details class="protect-details">
+      <summary>Connection details and session analysis</summary>
+      <div class="protect-detail-grid">
+        <div class="protect-col">
+          <h3 class="protect-h">Connected device</h3>
+          <dl class="pc-dl" id="pc-device">
+            <dt>Device</dt><dd data-f="device_name">-</dd>
+            <dt>Browser</dt><dd data-f="device_browser">-</dd>
+            <dt>Trust</dt><dd data-f="device_trust">-</dd>
+            <dt>Key fingerprint</dt><dd class="mono" data-f="device_fp">-</dd>
+          </dl>
+          <h3 class="protect-h mt-3">Connection</h3>
+          <dl class="pc-dl">
+            <dt>Connected since</dt><dd data-f="connected_at">-</dd>
+            <dt>Uptime</dt><dd data-f="uptime">-</dd>
+            <dt>Last connected</dt><dd data-f="last_connected_at">Never</dd>
+            <dt>Last heartbeat</dt><dd data-f="heartbeat">-</dd>
+          </dl>
+          <h3 class="protect-h mt-3">Security checks</h3>
+          <ul class="pc-services" id="pc-services"></ul>
+        </div>
+        <div class="protect-col">
+          <h3 class="protect-h">Protection activity</h3>
+          <div class="pc-stats">
+            <div><b data-f="act_blocked">0</b><span>Blocked requests</span></div>
+            <div><b data-f="act_susp">0</b><span>Suspicious sites (24h)</span></div>
+            <div><b data-f="act_danger">0</b><span>Dangerous sites (24h)</span></div>
+            <div><b data-f="act_pages">0</b><span>Pages checked</span></div>
+          </div>
+          <div class="pc-reasons" id="pc-reasons" hidden></div>
+          <h3 class="protect-h mt-3">Recent alerts</h3>
+          <ul class="pc-alerts" id="pc-alerts"><li class="text-muted small">No alerts.</li></ul>
+        </div>
+      </div>
+    </details>
+  </div>
+  <p class="protect-foot">
+    <i class="bi bi-info-circle me-1"></i>Session Armor verifies this browser and checks requests for replay.
+  </p>
+</section>
+{% endif %}

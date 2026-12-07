@@ -1,0 +1,71 @@
+{# Reusable template pieces shared by every page. #}
+
+{% macro sev(value) -%}
+  <span class="badge-sa b-{{ value }}">{{ value|capitalize }}</span>
+{%- endmacro %}
+
+{% macro badge(value, text=None) -%}
+  <span class="badge-sa b-{{ value }}">{{ text or value|capitalize }}</span>
+{%- endmacro %}
+
+{% macro flags(simulated) -%}
+  {% if simulated %}<span class="badge-sa b-sim" title="Created by the Attack Simulation Lab">Simulated</span>{% endif %}
+{%- endmacro %}
+
+{% macro empty(icon, title, text) -%}
+  <div class="empty"><i class="bi {{ icon }}"></i><h3>{{ title }}</h3><p>{{ text }}</p></div>
+{%- endmacro %}
+
+{% macro stat(label, value, icon, tone='', note='', key='') -%}
+  <div class="panel stat">
+    <div class="stat-top"><span>{{ label }}</span><span class="stat-ic {{ tone }}"><i class="bi {{ icon }}"></i></span></div>
+    <div class="stat-value" {% if key %}data-stat="{{ key }}"{% endif %}>{{ value }}</div>
+    {% if note %}<div class="stat-note">{{ note }}</div>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro pager(page) -%}
+  {% if page.pages > 1 %}
+  {% set args = request.args.to_dict() %}
+  <nav class="d-flex justify-content-between align-items-center px-3 py-3" aria-label="Pagination">
+    <span class="text-muted small">{{ page.total }} result{{ '' if page.total == 1 else 's' }} &middot; page {{ page.page }} of {{ page.pages }}</span>
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item {{ 'disabled' if page.page <= 1 }}"><a class="page-link" href="{{ url_for(request.endpoint, **dict(args, page=page.page - 1)) }}">Previous</a></li>
+      <li class="page-item {{ 'disabled' if page.page >= page.pages }}"><a class="page-link" href="{{ url_for(request.endpoint, **dict(args, page=page.page + 1)) }}">Next</a></li>
+    </ul>
+  </nav>
+  {% elif page.total %}
+  <div class="px-3 py-3 text-muted small">{{ page.total }} result{{ '' if page.total == 1 else 's' }}</div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro flashes(style='app') -%}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      {% set cat = category if category in ('success','danger','warning','info') else 'info' %}
+      {% if style == 'auth' %}
+      <div class="au-alert au-{{ cat }}" role="alert">{{ ic({'success':'check-circle','danger':'x-circle','warning':'alert'}.get(cat,'info')) }}<div>{{ message }}</div></div>
+      {% else %}
+      <div class="alert alert-{{ cat }} d-flex align-items-start gap-2" role="alert">
+        <i class="bi {{ {'success':'bi-check-circle','danger':'bi-x-octagon','warning':'bi-exclamation-triangle'}.get(cat,'bi-info-circle') }} mt-1"></i><div>{{ message }}</div>
+      </div>
+      {% endif %}
+    {% endfor %}
+  {% endwith %}
+{%- endmacro %}
+
+{# Inline SVG icon from the sprite in _icons.html (only valid on pages that include the sprite). #}
+{% macro ic(name, cls='') -%}
+  <svg class="ic {{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{# The Session Armor logo lock-up: shield-and-padlock mark + wordmark. size: sm | md | lg #}
+{% macro brand(size='md', sub=None) -%}
+  <span class="brand-lockup brand-{{ size }}">
+    <img class="brand-mark" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="40" height="40">
+    <span class="brand-text">
+      <span class="brand-word">Session <b>Armor</b></span>
+      {% if sub %}<span class="brand-sub">{{ sub }}</span>{% endif %}
+    </span>
+  </span>
+{%- endmacro %}

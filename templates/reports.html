@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import sev, empty, badge %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Security Reports{% endblock %}
+
+{% block content %}
+{% set c = data.stats.cards %}
+<div class="panel mb-3">
+  <div class="panel-body d-flex flex-wrap align-items-center gap-3">
+    <div class="me-auto"><h2 class="fs-5 mb-1">Download a PDF security report</h2><p class="text-muted mb-0">Built from the live database with ReportLab. Contains statistics, simulation results, incidents, session activity and recommendations.</p></div>
+    <form class="d-flex gap-2" method="get" action="{{ url_for('reports.download') }}">
+      <select class="form-select" name="range" aria-label="Report period" id="range-select">{% for key, label in ranges.items() %}<option value="{{ key }}" {{ 'selected' if key == range_key }}>{{ label }}</option>{% endfor %}</select>
+      <button class="btn btn-sa text-nowrap" type="submit"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</button>
+    </form>
+  </div>
+</div>
+
+<p class="text-muted small mb-2">Preview for <strong>{{ data.range_label }}</strong>. Change the period above, then <a href="#" id="apply-preview">refresh the preview</a>.</p>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Security statistics</h2></div><div class="panel-body">
+    <dl class="kv mb-0">
+      <dt>Status</dt><dd>{{ data.stats.status.label }}. {{ data.stats.status.text }}</dd>
+      <dt>Active sessions</dt><dd>{{ c.active_sessions }}</dd><dt>Registered devices</dt><dd>{{ c.registered_devices }}</dd>
+      <dt>Security events</dt><dd>{{ c.total_events }}</dd><dt>Blocked attempts</dt><dd>{{ c.blocked_attempts }}</dd>
+      <dt>Suspicious</dt><dd>{{ c.suspicious_activities }}</dd><dt>Open incidents</dt><dd>{{ c.open_incidents }} of {{ c.total_incidents }}</dd>
+      <dt>Sign-ins</dt><dd>{{ data.logins_ok }} successful, {{ data.logins_failed }} failed</dd>
+    </dl></div></div></div>
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Attack simulation results</h2></div>
+    {% if data.simulations %}<div class="table-wrap"><table class="sa-table"><thead><tr><th>Simulation</th><th>Result</th><th>Test</th></tr></thead><tbody>
+      {% for s in data.simulations %}<tr><td>{{ s.name }}</td><td>{{ badge('verified' if s.test_passed else 'high', s.outcome_label) }}</td><td>{{ 'Pass' if s.test_passed else 'Fail' }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}{{ empty('bi-bug', 'No simulations yet', 'Run the Attack Lab so the report can show results.') }}{% endif %}
+  </div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Incident summary</h2></div>
+    {% if data.incidents %}<div class="table-wrap"><table class="sa-table"><thead><tr><th>ID</th><th>Type</th><th>Severity</th><th>Status</th></tr></thead><tbody>
+      {% for i in data.incidents[:8] %}<tr><td class="mono">{{ i.id|inc }}</td><td>{{ i.incident_type }}</td><td>{{ sev(i.severity) }}</td><td>{{ badge(i.status) }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}{{ empty('bi-check2-circle', 'No incidents in this period', 'The PDF will state that none were recorded.') }}{% endif %}
+  </div></div>
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Recommendations</h2></div><div class="panel-body">
+    <ul class="mb-0 ps-3">{% for r in data.recommendations %}<li class="mb-2">{{ r }}</li>{% endfor %}</ul></div></div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

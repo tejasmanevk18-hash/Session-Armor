@@ -1,0 +1,105 @@
+<!doctype html>
+{% from '_macros.html' import flashes, brand %}
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Session Armor{% endblock %} &middot; Session Armor</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+  <meta name="theme-color" content="#14263D">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Session Armor">
+  {% if firebase_notifications_enabled %}
+  <meta name="sa-firebase-config" content="{{ firebase_web_config|tojson|forceescape }}">
+  <meta name="sa-firebase-vapid" content="{{ config['FIREBASE_VAPID_KEY'] }}">
+  {% endif %}
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/font/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% set active_routes = {
+  'dashboard.index': ['dashboard.index'],
+  'protection.page': ['protection.page', 'devices.page'],
+  'incidents.page': ['incidents.page', 'events.threats'],
+  'events.logs': ['events.logs', 'sessions.monitor', 'sessions.history'],
+  'account.settings': ['account.settings', 'account.profile', 'simulations.lab', 'reports.page']
+} %}
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="{{ url_for('dashboard.index') }}" aria-label="Session Armor dashboard">{{ brand('md', 'Account security') }}</a>
+    <nav>
+      {% for item in nav_items %}
+          <a class="side-link {{ 'active' if request.endpoint in active_routes[item[0]] }}" href="{{ url_for(item[0]) }}" {% if request.endpoint in active_routes[item[0]] %}aria-current="page"{% endif %}>
+            <i class="bi {{ item[2] }}"></i><span>{{ item[1] }}</span>
+          </a>
+      {% endfor %}
+    </nav>
+    <div class="side-foot"><span class="side-status-dot"></span>Device-bound session security</div>
+  </aside>
+  <div class="sidebar-backdrop"></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-sm menu-btn" type="button" data-nav-toggle aria-label="Open navigation"><i class="bi bi-list fs-5"></i></button>
+      <div class="me-auto">
+        <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      {% if current_user %}
+      <a class="pc-chip" id="pc-chip" data-state="loading" href="{{ url_for('protection.page') }}" title="Device protection status"><i></i><span>Protection</span></a>
+      <div class="dropdown">
+        <button class="user-chip btn p-0 border" data-bs-toggle="dropdown" aria-expanded="false" style="padding:.25rem .8rem .25rem .3rem !important">
+          <span class="avatar">{{ (current_user['display_name'] or current_user['username'])[:1]|upper }}</span>
+          <span class="d-none d-sm-inline text-start lh-sm"><span class="d-block fw-semibold small">{{ current_user['display_name'] or current_user['username'] }}</span><span class="d-block text-muted" style="font-size:.7rem">{{ current_user['role']|capitalize }}</span></span>
+          <i class="bi bi-chevron-down small text-muted"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="{{ url_for('account.profile') }}"><i class="bi bi-person-circle me-2"></i>Profile</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('account.settings') }}"><i class="bi bi-sliders me-2"></i>Settings</a></li>
+          {% if firebase_notifications_enabled %}<li><button class="dropdown-item" id="sa-enable-notifications" type="button"><i class="bi bi-bell me-2"></i>Enable security notifications</button></li>{% endif %}
+          <li><hr class="dropdown-divider"></li>
+          <li><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button></form></li>
+        </ul>
+      </div>
+      {% endif %}
+    </header>
+
+    <main class="page">
+      {{ flashes() }}
+      {% if current_user and current_session and current_session['device_id'] is none and request.endpoint != 'devices.page' %}
+      <div class="banner">
+        <span><i class="bi bi-shield-exclamation me-2"></i>Verify this browser to enable full protection.</span>
+        <a class="btn btn-sm btn-ghost" href="{{ url_for('devices.page') }}">Verify browser</a>
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="app-footer">
+      {{ brand('sm') }}
+      <span class="ms-lg-auto">Device-bound session security</span>
+    </footer>
+  </div>
+</div>
+
+<div class="modal fade" id="sa-dialog" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title fs-5"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body"><p class="dlg-text mb-2"></p><label class="form-label dlg-label d-none" for="sa-dialog-input"></label><div class="input-group"><input id="sa-dialog-input" class="form-control dlg-input d-none"><button class="btn btn-ghost dlg-password-toggle" type="button" data-toggle-password="sa-dialog-input" aria-controls="sa-dialog-input" aria-pressed="false" aria-label="Show password" hidden><i class="bi bi-eye"></i></button></div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-sa dlg-ok">Confirm</button></div>
+  </div></div>
+</div>
+{% endblock %}
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% if current_user %}<script src="{{ url_for('static', filename='js/protection.js') }}"></script>{% endif %}
+{% if current_user and firebase_notifications_enabled %}<script type="module" src="{{ url_for('static', filename='js/notifications.js') }}"></script>{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

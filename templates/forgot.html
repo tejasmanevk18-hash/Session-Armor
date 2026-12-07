@@ -1,0 +1,75 @@
+{% extends 'auth_base.html' %}
+{% from '_macros.html' import ic %}
+{% block title %}Forgot password{% endblock %}
+
+{% block card %}
+<div class="card-top"><span>Remembered it?</span> <a href="{{ url_for('auth.login') }}">Sign In {{ ic('arrow') }}</a></div>
+
+<div class="card-body">
+  <div class="card-head">
+    <img class="card-mark" src="{{ url_for('static', filename='images/logo.svg') }}" alt="Session Armor" width="52" height="52">
+    <h2>Reset your password</h2>
+    {% if stage == 'request' %}
+      <p>Enter your registered email address to request a password reset code.</p>
+    {% elif stage == 'otp' %}
+      <p>Enter the 6-digit code if one was sent. Codes expire after 5 minutes.</p>
+    {% else %}
+      <p>Choose a new password for your account.</p>
+    {% endif %}
+  </div>
+
+  {% if error %}<div class="au-alert au-danger" role="alert">{{ ic('x-circle') }}<div>{{ error }}</div></div>{% endif %}
+  {% if message %}<div class="au-alert au-info" role="status">{{ ic('info') }}<div>{{ message }}</div></div>{% endif %}
+  {% for item in errors %}<div class="au-alert au-danger" role="alert">{{ ic('x-circle') }}<div>{{ item }}</div></div>{% endfor %}
+
+  {% if stage == 'request' %}
+  <form method="post" action="{{ url_for('auth.forgot_password') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="lbl" for="email">Registered email address</label>
+    <div class="field">
+      {{ ic('mail') }}
+      <input id="email" name="email" type="email" placeholder="Email Address"
+             aria-label="Registered email address" autocomplete="email" maxlength="254" required autofocus>
+    </div>
+    <input type="hidden" name="action" value="request">
+    <button class="btn-signin" type="submit"><span>Send OTP</span>{{ ic('arrow') }}</button>
+  </form>
+  {% elif stage == 'otp' %}
+  <form method="post" action="{{ url_for('auth.forgot_password') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="verify">
+    <input type="hidden" name="request_id" value="{{ request_id }}">
+    <label class="lbl" for="otp">6-digit verification code</label>
+    <div class="field">
+      {{ ic('key') }}
+      <input id="otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+             autocomplete="one-time-code" aria-label="6-digit verification code" required autofocus>
+    </div>
+    <button class="btn-signin" type="submit"><span>Verify OTP</span>{{ ic('arrow') }}</button>
+  </form>
+  <p class="card-foot"><a href="{{ url_for('auth.forgot_password', restart=1) }}">Use a different email or request a new code</a></p>
+  {% else %}
+  <form method="post" action="{{ url_for('auth.forgot_password') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="reset">
+    <input type="hidden" name="request_id" value="{{ request_id }}">
+    <input type="hidden" name="grant" value="{{ grant }}">
+    <label class="lbl" for="new_password">New password</label>
+    <div class="field">
+      {{ ic('lock') }}
+      <input id="new_password" name="new_password" type="password" autocomplete="new-password"
+             aria-label="New password" maxlength="128" required autofocus>
+    </div>
+    <label class="lbl" for="confirm_password">Confirm new password</label>
+    <div class="field">
+      {{ ic('lock') }}
+      <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password"
+             aria-label="Confirm new password" maxlength="128" required>
+    </div>
+    <button class="btn-signin" type="submit"><span>Update Password</span>{{ ic('arrow') }}</button>
+  </form>
+  {% endif %}
+
+  <a class="btn-signin as-link" href="{{ url_for('auth.login') }}"><span>Back to Sign In</span>{{ ic('arrow') }}</a>
+</div>
+{% endblock %}

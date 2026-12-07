@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import sev, badge, flags, empty, pager %}
+{% block title %}Activity History{% endblock %}
+{% block page_title %}Activity History{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <p class="page-intro mb-0">Review recorded security events.</p>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('sessions.monitor') }}">Session monitor</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('sessions.history') }}">Session history</a>
+  </div>
+</div>
+<div class="panel">
+  <form class="filter-bar" method="get">
+    <input class="form-control search" type="search" name="q" value="{{ q }}" placeholder="Search title, detail, IP or user" aria-label="Search events">
+    <select class="form-select" name="severity" aria-label="Severity"><option value="">All severities</option>{% for s in ('info','low','medium','high','critical') %}<option value="{{ s }}" {{ 'selected' if s == severity }}>{{ s|capitalize }}</option>{% endfor %}</select>
+    <select class="form-select" name="outcome" aria-label="Outcome"><option value="">All outcomes</option>{% for o in ('blocked','allowed','info') %}<option value="{{ o }}" {{ 'selected' if o == outcome }}>{{ o|capitalize }}</option>{% endfor %}</select>
+    <select class="form-select" name="type" aria-label="Event type"><option value="">All event types</option>{% for t in event_types %}<option value="{{ t }}" {{ 'selected' if t == type }}>{{ t|label }}</option>{% endfor %}</select>
+    <select class="form-select" name="sim" aria-label="Simulation data"><option value="1" {{ 'selected' if include_sim }}>Include simulated</option><option value="0" {{ 'selected' if not include_sim }}>Real only</option></select>
+    <button class="btn btn-sa btn-sm" type="submit">Apply</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('events.logs') }}">Reset</a>
+    <a class="btn btn-ghost btn-sm ms-auto" href="{{ url_for('events.export_csv', **request.args.to_dict()) }}"><i class="bi bi-download me-1"></i>Export CSV</a>
+  </form>
+  {% if events %}
+  <div class="table-wrap"><table class="sa-table">
+    <thead><tr><th>Time</th><th>Event</th><th>Severity</th><th>Outcome</th><th>User</th><th>Session</th><th>IP address</th><th>Detail</th></tr></thead>
+    <tbody>{% for e in events %}
+      <tr>
+        <td class="text-nowrap">{{ e.created_at|dt('%d %b, %H:%M:%S') }}</td>
+        <td class="fw-semibold">{{ e.title }} {{ flags(e.is_simulated) }}<div class="mono text-muted fw-normal">{{ e.event_type }}</div></td>
+        <td>{{ sev(e.severity) }}</td><td>{{ badge(e.outcome) }}</td>
+        <td>{{ e.username or '-' }}</td>
+        <td class="mono">{{ e.session_public_id|mask if e.session_public_id else '-' }}</td>
+        <td class="mono">{{ e.ip_address or '-' }}</td>
+        <td class="text-muted small" style="max-width:340px">{{ e.detail or '' }}</td>
+      </tr>{% endfor %}</tbody>
+  </table></div>
+  {{ pager(page) }}
+  {% else %}{{ empty('bi-journal-text', 'No events match these filters', 'Clear the filters, or use the app and the Attack Lab to generate activity.') }}{% endif %}
+</div>
+{% endblock %}

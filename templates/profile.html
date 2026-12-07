@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, empty %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}User Profile{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="panel-body text-center">
+        <span class="avatar mx-auto mb-2" style="width:64px;height:64px;font-size:1.6rem">{{ (current_user['display_name'] or current_user['username'])[:1]|upper }}</span>
+        <h2 class="fs-5 mb-0">{{ current_user['display_name'] or current_user['username'] }}</h2>
+        <div class="text-muted">@{{ current_user['username'] }}</div>
+        <div class="mt-2">{{ badge('verified' if current_user['role'] == 'admin' else 'info', current_user['role']|capitalize) }}</div>
+      </div>
+      <dl class="kv px-3 pb-3 mb-0" style="grid-template-columns: 8.5rem 1fr">
+        <dt>Member since</dt><dd>{{ current_user['created_at']|dt('%d %b %Y') }}</dd>
+        <dt>Last sign-in</dt><dd>{{ current_user['last_login_at']|dt('%d %b, %H:%M') if current_user['last_login_at'] else '-' }}</dd>
+        <dt>Active sessions</dt><dd>{{ counts.active_sessions }}</dd>
+        <dt>Devices</dt><dd>{{ counts.devices }}</dd>
+        <dt>Incidents</dt><dd>{{ counts.incidents }}</dd>
+        <dt>This session</dt><dd>{{ current_session['public_id']|mask }}</dd>
+        <dt>Bound device</dt><dd>{{ bound_device['name'] if bound_device else 'Not bound' }}</dd>
+        <dt>Expires</dt><dd>{{ current_session['expires_at']|dt('%d %b, %H:%M') }}</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <form class="panel h-100" method="post" action="{{ url_for('account.update_profile') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="panel-head"><h2>Account details</h2></div>
+          <div class="panel-body">
+            <div class="mb-3"><label class="form-label" for="display_name">Display name</label><input class="form-control" id="display_name" name="display_name" value="{{ current_user['display_name'] }}" maxlength="60" required></div>
+            <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" value="{{ current_user['email'] }}" maxlength="254" required></div>
+            <div class="mb-3"><label class="form-label" for="username">Username</label><input class="form-control" id="username" value="{{ current_user['username'] }}" disabled></div>
+            <button class="btn btn-sa" type="submit">Save changes</button>
+          </div>
+        </form>
+      </div>
+      <div class="col-md-6">
+        <form class="panel h-100" method="post" action="{{ url_for('account.change_password') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="panel-head"><h2>Change password</h2></div>
+          <div class="panel-body">
+            <div class="mb-3"><label class="form-label" for="current_password">Current password</label><div class="input-group"><input class="form-control" id="current_password" name="current_password" type="password" autocomplete="current-password" required><button class="btn btn-ghost" type="button" data-toggle-password="current_password" aria-controls="current_password" aria-pressed="false" aria-label="Show password"><i class="bi bi-eye"></i></button></div></div>
+            <div class="mb-3"><label class="form-label" for="new_password">New password</label><div class="input-group"><input class="form-control" id="new_password" name="new_password" type="password" autocomplete="new-password" required><button class="btn btn-ghost" type="button" data-toggle-password="new_password" aria-controls="new_password" aria-pressed="false" aria-label="Show password"><i class="bi bi-eye"></i></button></div></div>
+            <div class="mb-3"><label class="form-label" for="confirm_password">Confirm new password</label><div class="input-group"><input class="form-control" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required><button class="btn btn-ghost" type="button" data-toggle-password="confirm_password" aria-controls="confirm_password" aria-pressed="false" aria-label="Show password"><i class="bi bi-eye"></i></button></div></div>
+            <p class="secure-note">Changing your password signs out all your other sessions.</p>
+            <button class="btn btn-sa" type="submit">Change password</button>
+          </div>
+        </form>
+      </div>
+      <div class="col-12">
+        <div class="panel">
+          <div class="panel-head"><h2>Recent sign-in activity</h2><a class="small" href="{{ url_for('sessions.history', tab='logins') }}">Full history</a></div>
+          {% if logins %}
+          <div class="table-wrap"><table class="sa-table"><thead><tr><th>Time</th><th>Result</th><th>Reason</th><th>IP address</th></tr></thead><tbody>
+            {% for l in logins %}<tr><td class="text-nowrap">{{ l.created_at|dt }}</td><td>{{ badge('allowed' if l.success else 'blocked', 'Success' if l.success else 'Failed') }}</td><td>{{ l.reason }}</td><td class="mono">{{ l.ip_address }}</td></tr>{% endfor %}</tbody></table></div>
+          {% else %}{{ empty('bi-box-arrow-in-right', 'No sign-ins yet', 'Your sign-in attempts are listed here.') }}{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

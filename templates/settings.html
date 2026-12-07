@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <p class="page-intro mb-0">Manage security policy and open related account and analysis tools.</p>
+  <div class="section-tools" aria-label="Related settings pages">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('account.profile') }}"><i class="bi bi-person-circle me-1"></i>Account profile</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('reports.page') }}"><i class="bi bi-file-earmark-text me-1"></i>Security reports</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('simulations.lab') }}"><i class="bi bi-bug me-1"></i>Attack Simulation Lab</a>
+  </div>
+</div>
+{% if not admin %}<div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>System-wide policies are view-only for this account.</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="post" class="panel" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="panel-head"><h2>Detection and session policy</h2></div>
+      <div class="panel-body">
+        {% for key, sp in spec.items() %}
+        <div class="mb-3">
+          {% if sp.get('boolean') %}
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="{{ key }}" name="{{ key }}" value="1" {{ 'checked' if values[key]|int else '' }} {{ 'disabled' if not admin }}>
+            <label class="form-check-label" for="{{ key }}">{{ sp.label }}</label></div>
+          {% else %}
+            <label class="form-label" for="{{ key }}">{{ sp.label }}</label>
+            <input class="form-control {{ 'is-invalid' if errors.get(key) }}" id="{{ key }}" name="{{ key }}" type="number" inputmode="numeric" min="{{ sp.min }}" max="{{ sp.max }}" value="{{ values[key] }}" {{ 'disabled' if not admin }}>
+            {% if errors.get(key) %}<div class="field-error">{{ errors[key] }}</div>{% endif %}
+          {% endif %}
+          <div class="form-text">{{ sp.help }}{% if not sp.get('boolean') %} Allowed range {{ sp.min }} to {{ sp.max }}.{% endif %}</div>
+        </div>
+        {% endfor %}
+        {% if admin %}<button class="btn btn-sa" type="submit"><i class="bi bi-check2 me-1"></i>Save settings</button>{% endif %}
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <details class="panel settings-advanced">
+      <summary>Advanced session security</summary>
+      <div class="panel-body">
+        <h2 class="fs-6">Session cookie</h2>
+        <dl class="kv mb-2">
+          <dt>Name</dt><dd class="mono">sa_session</dd>
+          <dt>HttpOnly</dt><dd>Yes</dd>
+          <dt>SameSite</dt><dd>{{ cookie_cfg.samesite }}</dd>
+          <dt>Secure</dt><dd>{{ 'Yes' if cookie_cfg.secure else 'No (development mode)' }}</dd>
+          <dt>Environment</dt><dd>{{ cookie_cfg.env }}</dd>
+        </dl>
+        <p class="secure-note mb-3">Cookie flags come from environment settings and are read at start-up.</p>
+        <h2 class="fs-6">Stored security data</h2>
+        <ul class="secure-note mb-0 ps-3">
+          <li class="mb-2">Passwords are stored as salted hashes.</li>
+          <li class="mb-2">Only a verifier for the session cookie is stored.</li>
+          <li class="mb-2">Device private keys stay in the browser.</li>
+          <li>Request nonces are retained temporarily to detect replay.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import flashes, ic, brand %}
+{% block head %}<link href="{{ url_for('static', filename='css/auth.css') }}" rel="stylesheet">{% endblock %}
+{% block body_class %}auth{% endblock %}
+
+{# Sign-in layout: product summary alongside the account form. #}
+{% block body %}
+{% include '_icons.html' %}
+<div class="auth-page">
+  <section class="auth-left" aria-label="About Session Armor">
+    <div class="auth-left-inner">
+      <a class="auth-brand" href="{{ url_for('auth.login') }}" aria-label="Session Armor home">{{ brand('lg', 'Browser session security') }}</a>
+
+      <div class="auth-copy">
+        <h1 class="auth-headline">Protect your<br><span>browser sessions.</span></h1>
+        <ul class="auth-features">
+          <li><span class="feat-ic">{{ ic('shield-check') }}</span>Device verification</li>
+          <li><span class="feat-ic">{{ ic('pulse') }}</span>Session monitoring</li>
+          <li><span class="feat-ic">{{ ic('bolt') }}</span>Security alerts</li>
+        </ul>
+      </div>
+
+      <div class="status-pill" id="sys-status" data-state="checking" role="status" aria-live="polite">
+        <i class="dot"></i><span>Service:</span> <b id="sys-status-text">Checking</b>
+      </div>
+    </div>
+
+    <div class="auth-hero" aria-hidden="true">
+      <img src="{{ url_for('static', filename='images/hero-shield.svg') }}" alt="" width="560" height="560">
+    </div>
+  </section>
+
+  <section class="auth-right">
+    <div class="auth-card">{% block card %}{% endblock %}</div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

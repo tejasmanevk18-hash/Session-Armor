@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" fill="none" role="img" aria-label="A glowing shield with a padlock, orbited by protective rings">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="46%" r="52%">
+      <stop offset="0" stop-color="#2F8BFF" stop-opacity=".34"/><stop offset=".55" stop-color="#1D5FE0" stop-opacity=".12"/><stop offset="1" stop-color="#1D5FE0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="150" y1="60" x2="410" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5BEFFF"/><stop offset=".5" stop-color="#3C9BFF"/><stop offset="1" stop-color="#2A62F0"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="280" y1="70" x2="280" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4BA8FF" stop-opacity=".62"/><stop offset=".6" stop-color="#2468E8" stop-opacity=".42"/><stop offset="1" stop-color="#1B3FB8" stop-opacity=".30"/>
+    </linearGradient>
+    <linearGradient id="lockface" x1="280" y1="190" x2="280" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#C6EBFF"/><stop offset="1" stop-color="#55AAFF"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="40" y1="0" x2="520" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F8BFF" stop-opacity="0"/><stop offset=".25" stop-color="#37C8FF"/><stop offset=".75" stop-color="#5E7BFF"/><stop offset="1" stop-color="#5E7BFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="190" y1="90" x2="300" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="pool" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#37D7FF" stop-opacity=".55"/><stop offset=".6" stop-color="#2F8BFF" stop-opacity=".22"/><stop offset="1" stop-color="#2F8BFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <style>
+    .float { animation: float 7s ease-in-out infinite; transform-box: fill-box; }
+    .pulse { animation: pulse 4.5s ease-in-out infinite; }
+    .pulse2 { animation: pulse 4.5s 1.2s ease-in-out infinite; }
+    @keyframes float { 50% { transform: translateY(-7px); } }
+    @keyframes pulse { 50% { opacity: .35; } }
+    @media (prefers-reduced-motion: reduce) { .float, .pulse, .pulse2 { animation: none; } }
+  </style>
+
+  <ellipse cx="280" cy="250" rx="270" ry="250" fill="url(#aura)"/>
+
+  <!-- faint circuit lines -->
+  <g stroke="#3C9BFF" stroke-opacity=".22" stroke-width="1" stroke-linecap="round">
+    <path d="M40 150h70l24 24h40"/><path d="M520 120h-60l-22 22h-34"/><path d="M60 330h56l20-20"/><path d="M500 300h-50l-26 26"/><path d="M96 232h30"/><path d="M468 214h-34"/>
+  </g>
+  <g fill="#5BEFFF" fill-opacity=".5"><circle cx="40" cy="150" r="2.500"/><circle cx="520" cy="120" r="2.500"/><circle cx="60" cy="330" r="2.500"/><circle cx="500" cy="300" r="2.500"/><circle cx="96" cy="232" r="2"/><circle cx="468" cy="214" r="2"/></g>
+
+  <!-- glowing base -->
+  <ellipse cx="280" cy="462" rx="190" ry="40" fill="url(#pool)"/>
+  <g class="pulse" stroke="#37D7FF" fill="none">
+    <ellipse cx="280" cy="462" rx="208" ry="46" stroke-opacity=".25" stroke-width="1.200"/>
+    <ellipse cx="280" cy="462" rx="168" ry="36" stroke-opacity=".38" stroke-width="1.400"/>
+  </g>
+  <g class="pulse2" stroke="#5BEFFF" fill="none">
+    <ellipse cx="280" cy="462" rx="128" ry="27" stroke-opacity=".55" stroke-width="1.600"/>
+    <ellipse cx="280" cy="462" rx="90" ry="19" stroke-opacity=".75" stroke-width="2"/>
+    <ellipse cx="280" cy="462" rx="54" ry="11" stroke-opacity=".9" stroke-width="2.400"/>
+  </g>
+  <ellipse cx="280" cy="462" rx="30" ry="6" fill="#8FF3FF" fill-opacity=".8" filter="url(#soft)"/>
+
+  <!-- orbit ring, back half -->
+  <g transform="rotate(-15 280 258)">
+    <path d="M40 258a240 66 0 0 1 480 0" stroke="url(#ring)" stroke-width="3" stroke-opacity=".7" fill="none"/>
+    <path d="M40 258a240 66 0 0 1 480 0" stroke="#37C8FF" stroke-width="9" stroke-opacity=".22" fill="none" filter="url(#glow)"/>
+  </g>
+
+  <!-- shield + lock -->
+  <g class="float">
+    <path d="M280 58 436 108v128c0 98-66 170-156 206C190 406 124 334 124 236V108L280 58Z" fill="#2F8BFF" fill-opacity=".35" filter="url(#glow)"/>
+    <path d="M280 58 436 108v128c0 98-66 170-156 206C190 406 124 334 124 236V108L280 58Z" fill="url(#glass)" stroke="url(#edge)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M280 92 404 132v104c0 78-52 136-124 166-72-30-124-88-124-166V132L280 92Z" fill="#0A1F55" fill-opacity=".38" stroke="#9FD8FF" stroke-opacity=".5" stroke-width="2.500" stroke-linejoin="round"/>
+    <path d="M280 58 124 108v128c0 40 8 76 24 108L330 74 280 58Z" fill="url(#shine)"/>
+    <!-- padlock -->
+    <path d="M232 214v-30a48 48 0 0 1 96 0v30" stroke="#8ED0FF" stroke-width="22" stroke-linecap="round"/>
+    <path d="M232 214v-30a48 48 0 0 1 96 0v30" stroke="#E4F6FF" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" transform="translate(-4 -2)"/>
+    <rect x="204" y="204" width="152" height="112" rx="22" fill="url(#lockface)"/>
+    <rect x="204" y="204" width="152" height="112" rx="22" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+    <circle cx="280" cy="250" r="15" fill="#0B2A66"/>
+    <rect x="272" y="256" width="16" height="36" rx="7" fill="#0B2A66"/>
+  </g>
+
+  <!-- orbit ring, front half -->
+  <g transform="rotate(-15 280 258)">
+    <path d="M520 258a240 66 0 0 1-480 0" stroke="url(#ring)" stroke-width="3.500" fill="none"/>
+    <path d="M520 258a240 66 0 0 1-480 0" stroke="#5BEFFF" stroke-width="10" stroke-opacity=".28" fill="none" filter="url(#glow)"/>
+  </g>
+  <g transform="rotate(14 280 280)">
+    <ellipse cx="280" cy="280" rx="236" ry="52" stroke="#5E7BFF" stroke-opacity=".32" stroke-width="1.500"/>
+  </g>
+  <g fill="#BDF4FF"><circle cx="78" cy="296" r="3"/><circle cx="492" cy="214" r="3.500"/><circle cx="410" cy="352" r="2"/><circle cx="150" cy="400" r="2"/></g>
+</svg>

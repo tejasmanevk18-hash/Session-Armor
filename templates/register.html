@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import flashes, ic, brand %}
+{% block title %}Create account{% endblock %}
+{% block head %}<link href="{{ url_for('static', filename='css/auth.css') }}" rel="stylesheet">{% endblock %}
+{% block body_class %}auth auth-signup{% endblock %}
+
+{% macro msg(field) %}{% for m in errors.get(field, []) %}<p class="field-msg" role="alert">{{ ic('alert') }}{{ m }}</p>{% endfor %}{% endmacro %}
+
+{# Sign-up layout: top bar with login link, form card on the left, a "what happens next" stepper on the right. #}
+{% block body %}
+{% include '_icons.html' %}
+<div class="su-page">
+  <header class="su-bar">
+    <a href="{{ url_for('auth.login') }}" aria-label="Session Armor home">{{ brand('md', 'Browser session security') }}</a>
+    <div class="su-bar-right"><span>Already have an account?</span><a class="su-login" href="{{ url_for('auth.login') }}">Log In {{ ic('arrow') }}</a></div>
+  </header>
+
+  <main class="su-main">
+    <section class="su-card" aria-labelledby="su-title">
+      <div class="card-head left">
+        <h1 id="su-title">Create your account</h1>
+        <p>Create an account to protect this browser.</p>
+      </div>
+
+      {{ flashes('auth') }}
+
+      <form method="post" action="{{ url_for('auth.register') }}" id="register-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label class="lbl" for="display_name">Full Name</label>
+        <div class="field {{ 'invalid' if errors.get('display_name') }}">
+          {{ ic('user') }}
+          <input id="display_name" name="display_name" type="text" value="{{ values.get('display_name', '') }}" placeholder="Your full name" autocomplete="name" maxlength="60" required>
+        </div>
+        {{ msg('display_name') }}
+
+        <label class="lbl" for="email">Email Address</label>
+        <div class="field {{ 'invalid' if errors.get('email') or errors.get('username') }}">
+          {{ ic('mail') }}
+          <input id="email" name="email" type="email" value="{{ values.get('email', '') }}" placeholder="you@example.com" autocomplete="email" maxlength="254" required>
+        </div>
+        {{ msg('email') }}{{ msg('username') }}
+
+        <label class="lbl" for="password">Password</label>
+        <div class="field {{ 'invalid' if errors.get('password') }}">
+          {{ ic('lock') }}
+          <input id="password" name="password" type="password" placeholder="Create a strong password" autocomplete="new-password" maxlength="128" required>
+          <button type="button" class="peek" data-toggle-password="password" aria-controls="password" aria-pressed="false" aria-label="Show password">{{ ic('eye') }}</button>
+        </div>
+        <div class="plates" id="plates" data-level="0" aria-hidden="true"><i class="plate"></i><i class="plate"></i><i class="plate"></i><i class="plate"></i><i class="plate"></i></div>
+        <div class="plate-label" id="plate-text" aria-live="polite">Password strength: not started</div>
+        <ul class="rules" id="rules">
+          <li data-rule="length">10+ characters</li>
+          <li data-rule="mix">3 of 4 character types</li>
+          <li data-rule="name">Not your name or email</li>
+          <li data-rule="long">12+ for extra strength</li>
+        </ul>
+        {{ msg('password') }}
+
+        <label class="lbl" for="confirm_password">Confirm Password</label>
+        <div class="field {{ 'invalid' if errors.get('confirm_password') }}" id="confirm-field">
+          {{ ic('lock') }}
+          <input id="confirm_password" name="confirm_password" type="password" placeholder="Repeat your password" autocomplete="new-password" maxlength="128" required>
+          <button type="button" class="peek" data-toggle-password="confirm_password" aria-controls="confirm_password" aria-pressed="false" aria-label="Show password">{{ ic('eye') }}</button>
+        </div>
+        <p class="field-msg" id="confirm-msg" role="alert" hidden>{{ ic('alert') }}<span>Passwords do not match.</span></p>
+        {{ msg('confirm_password') }}
+
+        <button class="btn-signin" type="submit"><span>Create Account</span>{{ ic('arrow') }}</button>
+      </form>
+
+      <p class="su-switch">Already registered? <a href="{{ url_for('auth.login') }}">Log in to your console</a></p>
+    </section>
+
+    <aside class="su-story" aria-label="Security setup">
+      <h2 class="su-headline">Your security setup</h2>
+      <p class="su-lede">Three steps to protect this browser.</p>
+
+      <div class="su-split">
+        <ol class="stepper">
+          <li><span class="st-ic">{{ ic('user-plus') }}</span><div><b>Create your account</b><span>Choose a strong password.</span></div></li>
+          <li><span class="st-ic">{{ ic('device') }}</span><div><b>Verify this browser</b><span>Register and verify its device key.</span></div></li>
+          <li><span class="st-ic">{{ ic('shield-check') }}</span><div><b>Start protection</b><span>Monitor this session and pair the extension.</span></div></li>
+        </ol>
+        <div class="su-art" aria-hidden="true"><img src="{{ url_for('static', filename='images/hero-shield.svg') }}" alt="" width="360" height="360"></div>
+      </div>
+
+      <details class="su-note">
+        <summary>How device protection works</summary>
+        <span>Your browser keeps its private device key. The server verifies signed requests and binds protection to this device.</span>
+      </details>
+      <div class="status-pill" id="sys-status" data-state="checking" role="status" aria-live="polite"><i class="dot"></i><span>Service:</span> <b id="sys-status-text">Checking</b></div>
+    </aside>
+  </main>
+
+  <footer class="su-foot">{{ brand('sm') }}<span>Browser session security</span></footer>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

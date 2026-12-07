@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*firebase-adminsdk*.json
+serviceAccountKey.json
+instance/*.db
+instance/.secret_key
+.pytest_cache/
+*.db
+*.sqlite

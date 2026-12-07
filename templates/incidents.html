@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import sev, badge, flags, empty, pager %}
+{% block title %}Security Alerts{% endblock %}
+{% block page_title %}Security Alerts{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <p class="page-intro mb-0">Review and resolve security alerts.</p>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('events.threats') }}"><i class="bi bi-activity me-1"></i>Detection analysis</a>
+</div>
+<div class="panel">
+  <form class="filter-bar" method="get">
+    <input class="form-control search" type="search" name="q" value="{{ q }}" placeholder="Search type, description, user or session ID" aria-label="Search incidents">
+    <select class="form-select" name="severity" aria-label="Severity filter"><option value="">All severities</option>{% for s in ('critical','high','medium','low') %}<option value="{{ s }}" {{ 'selected' if s == severity }}>{{ s|capitalize }}</option>{% endfor %}</select>
+    <select class="form-select" name="status" aria-label="Status filter"><option value="">All statuses</option><option value="open" {{ 'selected' if status == 'open' }}>Open</option><option value="reviewed" {{ 'selected' if status == 'reviewed' }}>Reviewed</option></select>
+    <select class="form-select" name="sim" aria-label="Simulation filter"><option value="1" {{ 'selected' if include_sim }}>Include simulated</option><option value="0" {{ 'selected' if not include_sim }}>Real only</option></select>
+    <button class="btn btn-sa btn-sm" type="submit">Apply</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('incidents.page') }}">Reset</a>
+  </form>
+  {% if incidents %}
+  <div class="table-wrap"><table class="sa-table">
+    <thead><tr><th>Incident</th><th>Type</th><th>Severity</th><th>Description</th><th>Detected</th><th>Related session</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for i in incidents %}
+      <tr>
+        <td class="mono">{{ i.id|inc }}</td>
+        <td class="fw-semibold">{{ i.incident_type }} {{ flags(i.is_simulated) }}{% if i.occurrences > 1 %}<span class="text-muted small fw-normal"> &times;{{ i.occurrences }}</span>{% endif %}</td>
+        <td>{{ sev(i.severity) }}</td>
+        <td class="text-muted" style="max-width:300px">{{ i.description }}</td>
+        <td class="text-nowrap">{{ i.created_at|dt('%d %b, %H:%M') }}</td>
+        <td class="mono">{{ i.session_public_id|mask if i.session_public_id else '-' }}</td>
+        <td>{{ badge(i.status) }}</td>
+        <td class="text-end text-nowrap"><button class="btn btn-ghost btn-sm" data-incident="{{ i.id }}">Details</button></td>
+      </tr>{% endfor %}</tbody>
+  </table></div>
+  {{ pager(page) }}
+  {% else %}{{ empty('bi-check2-circle', 'No incidents found', 'Nothing matches these filters. Run the Attack Lab to generate incidents you can review here.') }}{% endif %}
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="incident-drawer" aria-labelledby="inc-title" style="width:min(520px,100vw)">
+  <div class="offcanvas-header border-bottom border-secondary-subtle"><h2 class="offcanvas-title fs-5" id="inc-title">Incident</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
+  <div class="offcanvas-body" id="inc-body"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/incidents.js') }}"></script>{% endblock %}

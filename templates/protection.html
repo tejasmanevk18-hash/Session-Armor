@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, empty %}
+{% block title %}Protection{% endblock %}
+{% block page_title %}Device Protection{% endblock %}
+
+{% block content %}
+{% include '_protection_panel.html' %}
+
+<div class="panel mt-3">
+  <div class="panel-head">
+    <div>
+      <h2>Browser extension</h2>
+      <p class="text-muted small mb-0 mt-1">Pair a browser to receive alerts about risky sites.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('devices.page') }}"><i class="bi bi-laptop me-1"></i>Manage devices</a>
+      <button class="btn btn-sa btn-sm" id="btn-pair" type="button"><i class="bi bi-link-45deg me-1"></i>Generate pairing code</button>
+    </div>
+  </div>
+  <div class="panel-body">
+        <div id="pair-box" class="pair-box" role="status" aria-live="polite" hidden>
+          <div class="text-muted small">One-time code · Expires in <span id="pair-ttl">10:00</span></div>
+          <div class="pair-code mono" id="pair-code">----</div>
+          <div class="text-muted small">Enter this code in the Session Armor extension.</div>
+        </div>
+        {% if status.extensions %}
+        <div class="table-wrap"><table class="sa-table">
+          <thead><tr><th>Browser</th><th>Status</th><th>Pages checked</th><th>Last seen</th><th></th></tr></thead>
+          <tbody>
+          {% for x in status.extensions %}
+            <tr><td>{{ x.name }}<div class="text-muted small">{{ x.browser }} &middot; v{{ x.version or '?' }}</div></td>
+              <td>{% if x.online and x.enabled %}{{ badge('verified', 'Online') }}{% elif x.online %}{{ badge('unverified', 'Switched off') }}{% else %}{{ badge('revoked', 'Offline') }}{% endif %}</td>
+              <td>{{ x.pages_checked }}</td><td>{{ x.last_seen_at|dt('%d %b, %H:%M') if x.last_seen_at else '-' }}</td>
+              <td class="text-end"><button class="btn btn-ghost btn-sm" data-post="/api/protection/extensions/{{ x.uid }}/revoke" data-danger
+                  data-confirm="This extension's token stops working immediately. It must be paired again with a new code." data-confirm-title="Revoke extension" data-confirm-label="Revoke">Revoke</button></td></tr>
+          {% endfor %}
+          </tbody></table></div>
+        {% else %}{{ empty('bi-puzzle', 'No browser paired', 'Install the extension, then generate a pairing code.') }}{% endif %}
+  </div>
+</div>
+<script id="paired-extension-ids" type="application/json">{{ status.extensions|map(attribute='uid')|list|tojson }}</script>
+{% endblock %}

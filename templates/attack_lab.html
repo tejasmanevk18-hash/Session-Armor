@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge %}
+{% block title %}Attack Simulation Lab{% endblock %}
+{% block page_title %}Attack Simulation Lab{% endblock %}
+
+{% block content %}
+<div class="alert alert-info d-flex gap-2" role="alert">
+  <i class="bi bi-shield-lock mt-1"></i>
+  <div><strong>Safe by design.</strong> Every simulation runs only against this application, inside the server process, using throw-away test sessions and keys created for your account. Each one sends real requests to the real endpoints and reports what the security code decided. Nothing leaves this machine.</div>
+</div>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <p class="page-intro mb-0 me-auto">Pick a scenario to replay it against Session Armor and read the verdict, or run them all for the demo.</p>
+  <button class="btn btn-sa" id="run-all" type="button"><i class="bi bi-play-fill me-1"></i>Run all simulations</button>
+</div>
+
+<div class="row g-3 mb-3">
+  {% for key, sim in simulations.items() %}
+  <div class="col-md-6 col-xl-4">
+    <div class="panel sim-card">
+      <div class="sim-head">
+        <span class="sim-ic"><i class="bi {{ sim.icon }}"></i></span>
+        <div class="flex-grow-1"><h3>{{ sim.name }}</h3>{% if not sim.core %}<span class="text-muted small">Extra scenario</span>{% endif %}</div>
+        <span class="badge-sa b-sim" data-last="{{ key }}">{% if latest.get(key) %}{{ 'Passed' if latest[key].test_passed else 'Failed' }}{% else %}Not run{% endif %}</span>
+      </div>
+      <p class="text-muted mb-0 flex-grow-1">{{ sim.short }}</p>
+      <button class="btn btn-ghost btn-sm align-self-start" data-sim="{{ key }}" type="button"><i class="bi bi-play-fill me-1"></i>Run simulation</button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="panel mb-3" id="result-panel" hidden>
+  <div class="panel-head"><h2>Simulation result</h2><span class="text-muted small" id="res-time"></span></div>
+  <div class="panel-body">
+    <div class="res-banner mb-3">
+      <div><div class="text-muted small">Simulation</div><div class="fw-semibold fs-5" id="res-name"></div></div>
+      <div class="ms-auto text-end"><div class="text-muted small">Result</div><div class="res-label" id="res-label"></div></div>
+    </div>
+    <dl class="kv mb-3">
+      <dt>Attack status</dt><dd id="res-attack"></dd>
+      <dt>Detection result</dt><dd id="res-detect"></dd>
+      <dt>Prevention result</dt><dd id="res-prevent"></dd>
+      <dt>Self-test</dt><dd id="res-test"></dd>
+      <dt>Explanation</dt><dd id="res-explain"></dd>
+    </dl>
+    <h3 class="fs-6 mb-1">Requests sent</h3>
+    <div id="res-steps"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>Run history</h2><span class="text-muted small">Latest 15</span></div>
+  <div id="history-wrap"></div>
+</div>
+
+<script id="lab-history" type="application/json">{{ history|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/lab.js') }}"></script>{% endblock %}
