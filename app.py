@@ -44,7 +44,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
-    Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
+    if not app.config.get("DATABASE_URL"):
+        Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     database.init_app(app)
 
     # ------------------------------------------------------------ request pipeline

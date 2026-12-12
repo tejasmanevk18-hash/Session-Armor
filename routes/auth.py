@@ -9,7 +9,7 @@ from flask import (Blueprint, current_app, flash, g, redirect, render_template, 
                    url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import db_count, db_exec, db_one, get_db
+from database import db_count, db_exec, db_one, get_db, for_update, is_postgres
 from routes.helpers import login_required
 from security import detection_engine, email_service, session_manager
 from security.security_utils import (EMAIL_RE, USERNAME_RE, clean_text, keyed_hash, parse_ts, password_errors,
@@ -72,7 +72,7 @@ def _derive_username(email: str) -> str:
     if len(base) < 3:
         base += "user"
     candidate, n = base, 1
-    while db_one("SELECT 1 FROM users WHERE username = ?", (candidate,)):
+    while db_one("SELECT 1 FROM users WHERE LOWER(username) = LOWER(?)", (candidate,)):
         n += 1
         candidate = f"{base}{n}"
     return candidate[:32]
@@ -92,6 +92,9 @@ def _start_password_reset(email: str):
     ip_hash = _reset_hash("ip", request.remote_addr or "unknown")
     db.execute("BEGIN IMMEDIATE")
     try:
+        if is_postgres():
+            db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (email_hash,))
+            db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (ip_hash,))
         db.execute("DELETE FROM password_reset_requests WHERE created_at < ?",
                    (ts(now - timedelta(days=1)),))
         email_count = db.execute(
@@ -110,7 +113,10 @@ def _start_password_reset(email: str):
             db.commit()
             return None, None, None
 
-        user = db.execute("SELECT id, email FROM users WHERE email = ? AND is_active = 1", (email,)).fetchone()
+        user = db.execute(
+            "SELECT id, email FROM users WHERE LOWER(email) = LOWER(?) AND is_active = 1",
+            (email,),
+        ).fetchone()
         request_id = secrets.token_urlsafe(32)
         otp = f"{secrets.randbelow(1_000_000):06d}" if user else None
         otp_hash = _reset_hash("otp", f"{request_id}:{otp}") if otp else None
@@ -135,7 +141,7 @@ def _consume_reset_otp(request_id: str, submitted_otp: str):
     request_hash = _reset_hash("request", request_id)
     db.execute("BEGIN IMMEDIATE")
     try:
-        row = db.execute("SELECT * FROM password_reset_requests WHERE request_hash = ?",
+        row = db.execute(for_update("SELECT * FROM password_reset_requests WHERE request_hash = ?"),
                          (request_hash,)).fetchone()
         if (row is None or row["user_id"] is None or not row["otp_hash"] or row["used_at"] or
                 row["verified_at"] or row["attempts"] >= RESET_OTP_MAX_ATTEMPTS or row["expires_at"] <= now):
@@ -196,7 +202,7 @@ def _reset_password(request_id: str, grant: str, password: str, confirmation: st
     now = ts()
     db.execute("BEGIN IMMEDIATE")
     try:
-        current = db.execute("SELECT * FROM password_reset_requests WHERE request_hash = ?",
+        current = db.execute(for_update("SELECT * FROM password_reset_requests WHERE request_hash = ?"),
                              (request_hash,)).fetchone()
         if (current is None or current["user_id"] != user["id"] or not current["verified_at"] or current["used_at"] or
                 not current["grant_expires_at"] or current["grant_expires_at"] <= now or
@@ -297,7 +303,10 @@ def login():
     if not identifier or not password or len(password) > 256:
         return deny(400)
 
-    user = db_one("SELECT * FROM users WHERE username = ? OR email = ?", (identifier, identifier))
+    user = db_one(
+        "SELECT * FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)",
+        (identifier, identifier),
+    )
     now = utcnow()
     if user and user["locked_until"] and parse_ts(user["locked_until"]) > now:
         _log_login(user, identifier, False, "account locked")
@@ -308,7 +317,14 @@ def login():
     if not user or not valid or not user["is_active"]:
         _log_login(user, identifier, False, "bad credentials" if user else "unknown user")
         if user:
-            failures = user["failed_logins"] + 1
+            db = get_db()
+            counter = db.execute(
+                "UPDATE users SET failed_logins = failed_logins + 1 "
+                "WHERE id = ? RETURNING failed_logins",
+                (user["id"],),
+            ).fetchone()
+            db.commit()
+            failures = int(counter[0]) if counter else user["failed_logins"] + 1
             if failures >= current_app.config["MAX_FAILED_LOGINS"]:
                 db_exec("UPDATE users SET failed_logins = 0, locked_until = ? WHERE id = ?",
                         (ts(now + timedelta(minutes=current_app.config["LOCKOUT_MINUTES"])), user["id"]))
@@ -380,9 +396,11 @@ def register():
         add("password", message)
     if password != confirm:
         add("confirm_password", "Passwords do not match.")
-    if "username" not in errors and db_one("SELECT 1 FROM users WHERE username = ?", (values["username"],)):
+    if "username" not in errors and db_one(
+            "SELECT 1 FROM users WHERE LOWER(username) = LOWER(?)", (values["username"],)):
         add("username", "That username is already taken.")
-    if "email" not in errors and db_one("SELECT 1 FROM users WHERE email = ?", (values["email"],)):
+    if "email" not in errors and db_one(
+            "SELECT 1 FROM users WHERE LOWER(email) = LOWER(?)", (values["email"],)):
         add("email", "An account with that email already exists.")
 
     if errors:

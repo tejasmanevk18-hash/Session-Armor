@@ -72,6 +72,8 @@ class Config:
     ENVIRONMENT = ENVIRONMENT
     SECRET_KEY = _load_secret_key()
     DATABASE = os.environ.get("SA_DATABASE", str(INSTANCE_DIR / "session_armor.db"))
+    DATABASE_URL = os.environ.get("SA_DATABASE_URL", "").strip()
+    DATABASE_CONNECT_TIMEOUT = env_int("SA_DATABASE_CONNECT_TIMEOUT", 10)
 
     # --- Session cookie (the authenticated server-side session) -----------------
     COOKIE_NAME = "sa_session"

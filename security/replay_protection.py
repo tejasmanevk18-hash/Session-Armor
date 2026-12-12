@@ -15,11 +15,10 @@ Checks, in order (cheap first, signature before nonce so unsigned junk cannot bu
 """
 from __future__ import annotations
 
-import sqlite3
 from dataclasses import dataclass
 from datetime import timedelta
 
-from database import db_exec, db_one, get_db, get_setting
+from database import db_exec, db_one, get_db, get_setting, is_unique_violation
 from security import detection_engine
 from security.device_verification import verify_signature
 from security.security_utils import NONCE_RE, canonical_request, ts, utcnow
@@ -98,7 +97,10 @@ def verify_signed_request(session_row, req) -> Verdict:
             "INSERT INTO used_nonces (nonce, session_id, device_id, request_timestamp, seen_at, expires_at) VALUES (?,?,?,?,?,?)",
             (nonce, session_row["id"], device["id"], int(stamp), ts(),
              ts(utcnow() + timedelta(seconds=window * 2))))
-    except sqlite3.IntegrityError:
+    except Exception as exc:
+        if not is_unique_violation(exc):
+            raise
+        get_db().rollback()
         return reject("REPLAY_DETECTED", f"Nonce {nonce[:10]}... was already used", device)
 
     db_exec("UPDATE devices SET last_active_at = ? WHERE id = ?", (ts(), device["id"]))

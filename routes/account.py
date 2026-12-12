@@ -80,7 +80,7 @@ def update_profile():
         flash("Display name cannot be empty.", "danger")
     elif not EMAIL_RE.match(email):
         flash("Enter a valid email address.", "danger")
-    elif db_one("SELECT 1 FROM users WHERE email = ? AND id != ?", (email, g.user["id"])):
+    elif db_one("SELECT 1 FROM users WHERE LOWER(email) = LOWER(?) AND id != ?", (email, g.user["id"])):
         flash("That email is used by another account.", "danger")
     else:
         db_exec("UPDATE users SET display_name = ?, email = ? WHERE id = ?", (name, email, g.user["id"]))

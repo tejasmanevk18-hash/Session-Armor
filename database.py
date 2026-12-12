@@ -1,11 +1,13 @@
 """
-SQLite access layer for Session Armor.
+Database access layer for Session Armor.
 
-* The schema is created automatically on first start (init_db).
-* Foreign keys are enforced (PRAGMA foreign_keys = ON on every connection).
-* The .db file opens directly in DB Browser for SQLite.
+SQLite remains the local/test backend. Neon PostgreSQL is selected with
+SA_DATABASE_URL or an explicit DATABASE_URL Flask configuration value.
+Application modules continue to use the existing db_all/db_one/db_exec helpers.
 """
 import sqlite3
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 from flask import current_app, g
 
@@ -257,17 +259,127 @@ CREATE INDEX IF NOT EXISTS idx_login_created        ON login_activity(created_at
 """
 
 
-def get_db() -> sqlite3.Connection:
+class DatabaseRow(Mapping[str, Any]):
+    """Psycopg row with sqlite3-compatible mapping and positional access."""
+
+    __slots__ = ("_names", "_values")
+
+    def __init__(self, names: tuple[str, ...], values: Iterable[Any]):
+        self._names = names
+        self._values = tuple(values)
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        try:
+            return self._values[self._names.index(key)]
+        except ValueError as exc:
+            raise KeyError(key) from exc
+
+    def __iter__(self):
+        return iter(self._names)
+
+    def __len__(self):
+        return len(self._names)
+
+    def keys(self):
+        return self._names
+
+
+class PsycopgCursor:
+    def __init__(self, cursor):
+        self._cursor = cursor
+        self.rowcount = cursor.rowcount
+
+    def execute(self, sql: str, args=()):
+        # BEGIN IMMEDIATE is SQLite-only; Psycopg transactions use BEGIN.
+        if sql.strip().upper() == "BEGIN IMMEDIATE":
+            sql = "BEGIN"
+        self._cursor.execute(sql.replace("?", "%s"), args or ())
+        self.rowcount = self._cursor.rowcount
+        return self
+
+    def _rows(self, rows):
+        names = tuple(column.name for column in (self._cursor.description or []))
+        return [DatabaseRow(names, row) for row in rows]
+
+    def fetchone(self):
+        row = self._cursor.fetchone()
+        if row is None:
+            return None
+        names = tuple(column.name for column in (self._cursor.description or []))
+        return DatabaseRow(names, row)
+
+    def fetchall(self):
+        return self._rows(self._cursor.fetchall())
+
+
+class PsycopgConnection:
+    def __init__(self, connection):
+        self._connection = connection
+
+    def execute(self, sql: str, args=()):
+        cursor = self._connection.cursor()
+        wrapper = PsycopgCursor(cursor)
+        wrapper.execute(sql, args)
+        return wrapper
+
+    def commit(self):
+        self._connection.commit()
+
+    def rollback(self):
+        self._connection.rollback()
+
+    def close(self):
+        self._connection.close()
+
+
+def is_postgres() -> bool:
+    return bool(current_app.config.get("DATABASE_URL"))
+
+
+def for_update(sql: str) -> str:
+    """Add PostgreSQL row locking while leaving SQLite SQL valid."""
+    return f"{sql} FOR UPDATE" if is_postgres() else sql
+
+
+def is_unique_violation(exc: BaseException) -> bool:
+    if isinstance(exc, sqlite3.IntegrityError):
+        return True
+    try:
+        import psycopg.errors
+        return isinstance(exc, psycopg.errors.UniqueViolation)
+    except (ImportError, AttributeError):
+        return False
+
+
+def get_db():
     if "db" not in g:
-        conn = sqlite3.connect(current_app.config["DATABASE"], timeout=15)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON")
-        g.db = conn
+        database_url = current_app.config.get("DATABASE_URL")
+        if database_url:
+            try:
+                import psycopg
+                conn = psycopg.connect(
+                    database_url,
+                    connect_timeout=int(current_app.config.get("DATABASE_CONNECT_TIMEOUT", 10)),
+                    application_name="session-armor",
+                )
+            except ImportError as exc:
+                raise RuntimeError("Psycopg 3 is required when SA_DATABASE_URL is configured") from exc
+            g.db = PsycopgConnection(conn)
+            g.db_backend = "postgres"
+        else:
+            conn = sqlite3.connect(current_app.config["DATABASE"], timeout=15)
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA foreign_keys = ON")
+            g.db = conn
+            g.db_backend = "sqlite"
     return g.db
 
 
 def close_db(_exc=None) -> None:
     conn = g.pop("db", None)
+    g.pop("db_backend", None)
     if conn is not None:
         conn.close()
 
@@ -275,16 +387,37 @@ def close_db(_exc=None) -> None:
 def init_db() -> None:
     """Create all tables/indexes and seed default settings (safe to run repeatedly)."""
     db = get_db()
-    db.executescript(SCHEMA)
-    extension_columns = {row["name"] for row in db.execute("PRAGMA table_info(extension_clients)")}
-    if "device_id" not in extension_columns:
-        db.execute("ALTER TABLE extension_clients ADD COLUMN device_id INTEGER REFERENCES devices(id) ON DELETE SET NULL")
-        db.commit()
-    db.execute("CREATE INDEX IF NOT EXISTS idx_extclients_device ON extension_clients(device_id)")
+    if is_postgres():
+        postgres_schema = SCHEMA.replace(
+            "INTEGER PRIMARY KEY AUTOINCREMENT",
+            "INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY",
+        ).replace(" COLLATE NOCASE", "")
+        for statement in postgres_schema.split(";"):
+            statement = statement.strip()
+            if statement:
+                db.execute(statement)
+        db.execute(
+            "ALTER TABLE extension_clients ADD COLUMN IF NOT EXISTS device_id "
+            "INTEGER REFERENCES devices(id) ON DELETE SET NULL"
+        )
+        db.execute("CREATE INDEX IF NOT EXISTS idx_extclients_device ON extension_clients(device_id)")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_nocase ON users (LOWER(username))")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_nocase ON users (LOWER(email))")
+    else:
+        db.executescript(SCHEMA)
+        extension_columns = {row["name"] for row in db.execute("PRAGMA table_info(extension_clients)")}
+        if "device_id" not in extension_columns:
+            db.execute(
+                "ALTER TABLE extension_clients ADD COLUMN device_id "
+                "INTEGER REFERENCES devices(id) ON DELETE SET NULL"
+            )
+        db.execute("CREATE INDEX IF NOT EXISTS idx_extclients_device ON extension_clients(device_id)")
+
     now = ts()
     for key, spec in SETTINGS_SPEC.items():
         db.execute(
-            "INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)",
+            "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(key) DO NOTHING",
             (key, str(spec["default"]), now),
         )
     db.commit()
@@ -297,8 +430,8 @@ def init_app(app) -> None:
 
 
 # ------------------------------------------------------------------ query helpers
-def db_all(sql: str, args=()) -> list[sqlite3.Row]:
-    return get_db().execute(sql, args).fetchall()  # fetchall: never leave a read cursor open
+def db_all(sql: str, args=()) -> list:
+    return get_db().execute(sql, args).fetchall()
 
 
 def db_one(sql: str, args=()):
@@ -307,11 +440,24 @@ def db_one(sql: str, args=()):
 
 
 def db_exec(sql: str, args=()) -> int:
-    """Run a write statement and commit immediately. Returns lastrowid."""
+    """Run a write statement and commit immediately."""
     db = get_db()
-    cur = db.execute(sql, args)
+    statement = sql.strip()
+    is_insert = statement.upper().startswith("INSERT ")
+    if is_postgres() and is_insert and " RETURNING " not in statement.upper():
+        statement = statement + " RETURNING id"
+    cur = db.execute(statement, args)
+    if is_insert:
+        if is_postgres():
+            row = cur.fetchone()
+            db.commit()
+            if row is None:
+                return 0
+            return int(row["id"] if "id" in row else row[0])
+        db.commit()
+        return getattr(cur, "lastrowid", 0)
     db.commit()
-    return cur.lastrowid
+    return getattr(cur, "rowcount", 0)
 
 
 def db_count(sql: str, args=()) -> int:

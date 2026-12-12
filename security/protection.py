@@ -22,7 +22,7 @@ from datetime import timedelta
 
 from flask import current_app
 
-from database import db_all, db_count, db_exec, db_one, get_db
+from database import db_all, db_count, db_exec, db_one, get_db, for_update
 from security import detection_engine, web_risk
 from security.security_utils import clean_text, keyed_hash, safe_equals, ts, utcnow
 
@@ -284,7 +284,10 @@ def pair_extension(code: str, name: str, browser: str, version: str, public_key:
     db.execute("BEGIN IMMEDIATE")
     try:
         # Re-read after acquiring the write lock so a pairing code is claimed exactly once.
-        row = db.execute("SELECT * FROM extension_pairings WHERE id = ?", (row["id"],)).fetchone()
+        row = db.execute(
+            for_update("SELECT * FROM extension_pairings WHERE id = ?"),
+            (row["id"],),
+        ).fetchone()
         if row is None or row["used_at"] or row["expires_at"] < ts():
             db.rollback()
             return None, "PAIR_INVALID"
@@ -311,11 +314,19 @@ def pair_extension(code: str, name: str, browser: str, version: str, public_key:
         created_device = device is None
         if created_device:
             device_uid = "dev_" + secrets.token_urlsafe(9)
-            device_id = db.execute(
+            device_cursor = db.execute(
                 """INSERT INTO devices (device_uid, user_id, name, browser, public_key, key_fingerprint,
-                   registered_at, is_test) VALUES (?,?,?,?,?,?,?,0)""",
+                   registered_at, is_test) VALUES (?,?,?,?,?,?,?,0) RETURNING id""",
                 (device_uid, row["user_id"], clean_text(name, 60) or "Chrome extension",
-                 clean_text(browser, 40) or "Chrome", public_key.strip(), key_fingerprint, now)).lastrowid
+                 clean_text(browser, 40) or "Chrome", public_key.strip(), key_fingerprint, now))
+            if hasattr(device_cursor, "fetchone"):
+                device_row = device_cursor.fetchone()
+                if device_row is not None:
+                    device_id = int(device_row["id"] if "id" in device_row else device_row[0])
+                else:
+                    device_id = 0
+            else:
+                device_id = 0
             device = db.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
 
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)

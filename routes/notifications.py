@@ -40,7 +40,9 @@ def register_installation():
     db.execute(
         """INSERT INTO fcm_installations (fid, user_id, session_id, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?)
-           ON CONFLICT(fid) DO UPDATE SET session_id=excluded.session_id, updated_at=excluded.updated_at""",
+           ON CONFLICT(fid) DO UPDATE
+           SET session_id=excluded.session_id, updated_at=excluded.updated_at
+           WHERE fcm_installations.user_id=excluded.user_id""",
         (fid, g.user["id"], g.session["id"], now, now),
     )
     db.commit()
