@@ -3,6 +3,22 @@ import os
 import pytest
 
 
+def test_postgres_schema_parser_ignores_comments_and_separator_text():
+    from database import SCHEMA, _postgres_schema_statements
+
+    statements = _postgres_schema_statements(SCHEMA)
+
+    assert statements
+    assert all(statement.lstrip().upper().startswith(("CREATE", "ALTER", "INSERT", "UPDATE", "DELETE"))
+               for statement in statements)
+    assert not any("no existing table is altered" in statement.lower() for statement in statements)
+    assert any(statement.lstrip().upper().startswith("CREATE TABLE") and "users" in statement.lower()
+               for statement in statements)
+    assert any(statement.lstrip().upper().startswith("CREATE TABLE") and "password_reset_requests" in statement.lower()
+               for statement in statements)
+    assert any(statement.lstrip().upper().startswith("CREATE INDEX") for statement in statements)
+
+
 @pytest.mark.skipif(
     not os.environ.get("SA_TEST_DATABASE_URL"),
     reason="SA_TEST_DATABASE_URL is not configured",
