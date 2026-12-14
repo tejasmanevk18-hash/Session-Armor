@@ -91,9 +91,9 @@ copy .env.example .env
 You can leave everything empty: a secret key is generated into `instance\.secret_key` on first run.
 
 ### 4.6 Database initialisation
-Automatic. The first start creates `instance\session_armor.db` with all tables, indexes and default settings.
-To create it without starting the server: `python -c "from app import app"`. Open the file with
-**DB Browser for SQLite** at any time.
+Automatic. With no `SA_DATABASE_URL`, the first start creates `instance\session_armor.db` with all tables,
+indexes and default settings. To create it without starting the server: `python -c "from app import app"`.
+Open the file with **DB Browser for SQLite** at any time. SQLite is local-development storage only.
 
 ### 4.7 Start the application
 ```powershell
@@ -160,7 +160,7 @@ Suggested presentation order: register + verify a device, run the signed-request
 Session-Armor/
 ├── app.py              application factory + request pipeline (authenticate -> CSRF -> view -> headers)
 ├── config.py           environment-driven configuration and the editable settings list
-├── database.py         SQLite schema, indexes, helpers, auto-initialisation
+├── database.py         centralized SQLite/PostgreSQL schema, indexes and helpers
 ├── requirements.txt    Python dependencies
 ├── .env.example        configuration template
 ├── security/
@@ -213,6 +213,10 @@ in, or contact the system administrator for account recovery.
   project has no OAuth backend, and a button that does nothing would break the "no placeholder buttons" rule.
 
 ## 11. Production notes
+
+For Render, set `SA_DATABASE_URL` to the Aiven PostgreSQL connection URL in the Render environment. The application
+uses psycopg and writes every route/module's data to that PostgreSQL database. Do not put the URL in Git or source
+code. Leave `SA_DATABASE_URL` unset for local SQLite development.
 
 Run behind HTTPS with a real WSGI server (for example `waitress` on Windows), set `SA_ENV=production`, set
 `SA_SECRET_KEY`, back up the database, and restrict who can reach the app. Hide the detailed rejection codes.

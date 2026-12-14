@@ -5,6 +5,7 @@ SQLite remains the local/test backend. Neon PostgreSQL is selected with
 SA_DATABASE_URL or an explicit DATABASE_URL Flask configuration value.
 Application modules continue to use the existing db_all/db_one/db_exec helpers.
 """
+import re
 import sqlite3
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -258,6 +259,10 @@ CREATE INDEX IF NOT EXISTS idx_challenges_expires   ON verification_challenges(e
 CREATE INDEX IF NOT EXISTS idx_login_created        ON login_activity(created_at);
 """
 
+APPLICATION_TABLE_NAMES = frozenset(
+    re.findall(r"CREATE TABLE IF NOT EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)", SCHEMA, re.IGNORECASE)
+)
+
 
 class DatabaseRow(Mapping[str, Any]):
     """Psycopg row with sqlite3-compatible mapping and positional access."""
@@ -488,10 +493,47 @@ def init_db() -> None:
     db.commit()
 
 
+def _log_database_startup(app) -> None:
+    """Verify the initialized backend and report only non-sensitive status."""
+    db = get_db()
+    backend = "PostgreSQL" if app.config.get("DATABASE_URL") else "SQLite"
+    app.logger.info("Database backend selected: %s", backend)
+
+    if backend == "PostgreSQL":
+        row = db.execute("SELECT 1").fetchone()
+        if row is None or row[0] != 1:
+            raise RuntimeError("PostgreSQL connection verification returned no result")
+        app.logger.info("PostgreSQL connection successful")
+        rows = db.execute(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema = current_schema()"
+        ).fetchall()
+    else:
+        rows = db.execute(
+            "SELECT name FROM sqlite_master "
+            "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        ).fetchall()
+
+    found = {row[0] for row in rows}
+    table_count = len(found & APPLICATION_TABLE_NAMES)
+    app.logger.info("Application tables found: %d", table_count)
+
+
 def init_app(app) -> None:
     app.teardown_appcontext(close_db)
-    with app.app_context():
-        init_db()
+    backend = "PostgreSQL" if app.config.get("DATABASE_URL") else "SQLite"
+    try:
+        with app.app_context():
+            init_db()
+            _log_database_startup(app)
+    except Exception as exc:
+        app.logger.error(
+            "Database initialization failed for %s (%s). "
+            "Check database configuration and connectivity.",
+            backend,
+            type(exc).__name__,
+        )
+        raise
 
 
 # ------------------------------------------------------------------ query helpers

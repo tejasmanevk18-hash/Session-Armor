@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("SA_DATABASE", str(Path(tempfile.mkdtemp()) / "import.db"))
 os.environ.setdefault("SA_SECRET_KEY", "t" * 48)
+os.environ["SA_DATABASE_URL"] = ""
 
 import pytest  # noqa: E402
 
