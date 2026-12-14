@@ -71,7 +71,7 @@ def _load_firebase_web_config() -> dict:
 class Config:
     ENVIRONMENT = ENVIRONMENT
     SECRET_KEY = _load_secret_key()
-    DATABASE = os.environ.get("SA_DATABASE", str(INSTANCE_DIR / "session_armor.db"))
+    TEST_DATABASE = os.environ.get("SA_TEST_DATABASE", "")
     DATABASE_URL = os.environ.get("SA_DATABASE_URL", "").strip()
     DATABASE_CONNECT_TIMEOUT = env_int("SA_DATABASE_CONNECT_TIMEOUT", 10)
 
@@ -114,7 +114,7 @@ class Config:
     BREVO_SENDER_NAME = os.environ.get("BREVO_SENDER_NAME", "").strip()
     SA_PUBLIC_URL = os.environ.get("SA_PUBLIC_URL", "").strip().rstrip("/")
 
-    TESTING = False
+    TESTING = ENVIRONMENT == "testing"
 
 
 # Runtime-editable settings (stored in the `settings` table, edited on /settings).

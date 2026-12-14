@@ -8,8 +8,6 @@ Request pipeline (runs for every request):
   3. view         : the route itself (login_required / admin_required decorators)
   4. after_request: security headers, cookie clean-up
 """
-from pathlib import Path
-
 from flask import Flask, g, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
@@ -44,8 +42,6 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
-    if not app.config.get("DATABASE_URL"):
-        Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     database.init_app(app)
 
     # ------------------------------------------------------------ request pipeline

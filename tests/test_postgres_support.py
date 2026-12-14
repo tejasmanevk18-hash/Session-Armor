@@ -1,11 +1,14 @@
 import logging
 import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
 
 def test_postgres_schema_parser_ignores_comments_and_separator_text():
-    from database import SCHEMA, _postgres_schema_statements
+    from database import APPLICATION_TABLE_NAMES, SCHEMA, _postgres_schema_statements
 
     statements = _postgres_schema_statements(SCHEMA)
 
@@ -18,6 +21,7 @@ def test_postgres_schema_parser_ignores_comments_and_separator_text():
     assert any(statement.lstrip().upper().startswith("CREATE TABLE") and "password_reset_requests" in statement.lower()
                for statement in statements)
     assert any(statement.lstrip().upper().startswith("CREATE INDEX") for statement in statements)
+    assert len(APPLICATION_TABLE_NAMES) == 16
 
 
 class _StartupCursor:
@@ -68,23 +72,59 @@ def test_postgres_startup_logging(monkeypatch, caplog):
     assert "SELECT 1" in db.sql
 
 
-def test_sqlite_startup_logging(monkeypatch, caplog):
+def test_runtime_without_database_url_is_rejected(monkeypatch, caplog):
     from flask import Flask
 
     import database
 
     app = Flask(__name__)
-    app.config.update(DATABASE_URL="", DATABASE="unused.db")
-    db = _StartupDatabase(table_rows=[(name,) for name in database.APPLICATION_TABLE_NAMES])
-    monkeypatch.setattr(database, "init_db", lambda: None)
-    monkeypatch.setattr(database, "get_db", lambda: db)
-    caplog.set_level(logging.INFO)
+    app.config.update(DATABASE_URL="", TESTING=False)
+    caplog.set_level(logging.ERROR)
 
-    database.init_app(app)
+    with app.app_context():
+        with pytest.raises(RuntimeError, match="SA_DATABASE_URL is required"):
+            database.get_db()
 
-    assert "Database backend selected: SQLite" in caplog.text
-    assert "Application tables found: 16" in caplog.text
-    assert "PostgreSQL connection successful" not in caplog.text
+    assert "SA_DATABASE_URL" not in caplog.text
+
+
+def test_database_url_requires_aiven_ssl():
+    import database
+
+    with pytest.raises(RuntimeError, match="sslmode=require"):
+        database.validate_database_url("postgresql://user:password@host/defaultdb")
+
+
+def test_database_url_requires_defaultdb():
+    import database
+
+    with pytest.raises(RuntimeError, match="defaultdb"):
+        database.validate_database_url(
+            "postgresql://user:password@host/otherdb?sslmode=require"
+        )
+
+
+def test_local_env_file_declares_database_url():
+    from dotenv import dotenv_values
+
+    values = dotenv_values(Path(__file__).resolve().parents[1] / ".env")
+    assert "SA_DATABASE_URL" in values
+
+
+def test_config_reads_sa_database_url_from_environment():
+    root = Path(__file__).resolve().parents[1]
+    url = "postgresql://example.invalid/defaultdb?sslmode=require"
+    env = os.environ.copy()
+    env["SA_DATABASE_URL"] = url
+    result = subprocess.run(
+        [sys.executable, "-c", "from config import Config; print(Config.DATABASE_URL)"],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.strip() == url
 
 
 def test_database_startup_failure_logging_is_non_sensitive(monkeypatch, caplog):
@@ -108,6 +148,18 @@ def test_database_startup_failure_logging_is_non_sensitive(monkeypatch, caplog):
     assert "user" not in caplog.text
     assert "password" not in caplog.text
     assert "postgresql://" not in caplog.text
+
+
+def test_create_app_uses_sa_database_url(monkeypatch):
+    from app import create_app
+
+    import database
+
+    monkeypatch.setattr(database, "init_app", lambda app: None)
+    url = "postgresql://example.invalid/defaultdb?sslmode=require"
+    application = create_app({"DATABASE_URL": url, "TESTING": False})
+
+    assert application.config["DATABASE_URL"] == url
 
 
 @pytest.mark.skipif(

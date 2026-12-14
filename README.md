@@ -2,7 +2,7 @@
 
 *Every Session. Every Threat. Under Control.*
 
-A Flask + SQLite cybersecurity application that defends against session hijacking by binding each login
+A Flask + Aiven PostgreSQL cybersecurity application that defends against session hijacking by binding each login
 session to a cryptographic device key held in the browser, and by rejecting replayed, expired and revoked
 credentials. It includes an Attack Simulation Lab so you can demonstrate every defence live against your own
 local copy.
@@ -48,7 +48,7 @@ production product.
 
 ## 3. Technology stack
 
-HTML5, CSS3, Bootstrap 5, JavaScript, Chart.js - Python, Flask - SQLite - `cryptography` (signature
+HTML5, CSS3, Bootstrap 5, JavaScript, Chart.js - Python, Flask - PostgreSQL - `cryptography` (signature
 verification), Web Crypto API (browser), ReportLab (PDF).
 
 Bootstrap, Bootstrap Icons and Chart.js are served from the project's local `static/vendor/` assets. The interface
@@ -88,12 +88,12 @@ pip install -r requirements.txt
 ```powershell
 copy .env.example .env
 ```
-You can leave everything empty: a secret key is generated into `instance\.secret_key` on first run.
+Set `SA_DATABASE_URL` in the root `.env` to the Aiven PostgreSQL URL for the `defaultdb` database.
+The URL must include `sslmode=require`. A secret key is generated into `instance\.secret_key` if omitted.
 
 ### 4.6 Database initialisation
-Automatic. With no `SA_DATABASE_URL`, the first start creates `instance\session_armor.db` with all tables,
-indexes and default settings. To create it without starting the server: `python -c "from app import app"`.
-Open the file with **DB Browser for SQLite** at any time. SQLite is local-development storage only.
+Automatic. The first start connects to Aiven PostgreSQL and creates or verifies all tables, indexes and default
+settings. Local development and Render both use `SA_DATABASE_URL`.
 
 ### 4.7 Start the application
 ```powershell
@@ -160,7 +160,7 @@ Suggested presentation order: register + verify a device, run the signed-request
 Session-Armor/
 ├── app.py              application factory + request pipeline (authenticate -> CSRF -> view -> headers)
 ├── config.py           environment-driven configuration and the editable settings list
-├── database.py         centralized SQLite/PostgreSQL schema, indexes and helpers
+├── database.py         centralized PostgreSQL schema, indexes and helpers
 ├── requirements.txt    Python dependencies
 ├── .env.example        configuration template
 ├── security/
@@ -169,7 +169,7 @@ Session-Armor/
 │   ├── device_verification.py ECDSA P-256 verification, registration, challenge flow
 │   ├── replay_protection.py   signed-request verification, timestamp window, nonce store
 │   ├── simulations.py         Attack Simulation Lab engine (local, in-process)
-│   ├── stats.py               dashboard / threat statistics from SQLite
+│   ├── stats.py               dashboard / threat statistics from PostgreSQL
 │   ├── reporting.py           PDF report (ReportLab)
 │   └── security_utils.py      hashing, validation, canonical message formats
 ├── routes/             Flask endpoints grouped by capability: auth/dashboard, protection/devices,
@@ -177,7 +177,7 @@ Session-Armor/
 ├── templates/          shared base + five primary navigation pages + contextual detail/auth screens
 ├── static/             shared design system, page-specific JavaScript, and locally served vendor assets
 ├── extension/          Chrome MV3 worker, content script, popup, analyzer and required icons
-├── instance/           runtime SQLite database and generated secret key; preserve this user data
+├── instance/           generated secret key and local runtime files
 └── tests/              pytest and browser-risk vectors for routes, protection and security behavior
 ```
 
@@ -214,9 +214,9 @@ in, or contact the system administrator for account recovery.
 
 ## 11. Production notes
 
-For Render, set `SA_DATABASE_URL` to the Aiven PostgreSQL connection URL in the Render environment. The application
-uses psycopg and writes every route/module's data to that PostgreSQL database. Do not put the URL in Git or source
-code. Leave `SA_DATABASE_URL` unset for local SQLite development.
+For Render, set `SA_DATABASE_URL` to the Aiven PostgreSQL connection URL in the Render environment. Local development
+loads the same setting from the root `.env`. The URL must target `defaultdb` and include `sslmode=require`. Do not
+put the URL in Git or source code.
 
 Run behind HTTPS with a real WSGI server (for example `waitress` on Windows), set `SA_ENV=production`, set
 `SA_SECRET_KEY`, back up the database, and restrict who can reach the app. Hide the detailed rejection codes.

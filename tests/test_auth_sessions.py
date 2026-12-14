@@ -181,7 +181,7 @@ def test_non_admin_cannot_review_incidents_or_change_settings(app, admin, second
 
 def test_database_schema_and_foreign_keys(app):
     import sqlite3
-    con = sqlite3.connect(app.config["DATABASE"])
+    con = sqlite3.connect(app.config["TEST_DATABASE"])
     names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     for t in ("users", "sessions", "devices", "security_events", "incidents", "verification_challenges",
               "used_nonces", "simulation_results"):
@@ -213,7 +213,7 @@ def test_derived_usernames_stay_unique(app):
     for i, email in enumerate(["sam@one.com", "sam@two.com", "sam@three.com"]):
         c = app.test_client()
         assert _signup(c, name=f"Sam {i}", email=email).status_code == 302
-    names = [r[0] for r in __import__("sqlite3").connect(app.config["DATABASE"]).execute("SELECT username FROM users ORDER BY id")]
+    names = [r[0] for r in __import__("sqlite3").connect(app.config["TEST_DATABASE"]).execute("SELECT username FROM users ORDER BY id")]
     assert names == ["sam", "sam2", "sam3"]
 
 

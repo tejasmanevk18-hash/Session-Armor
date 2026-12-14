@@ -1,14 +1,14 @@
 """
 Database access layer for Session Armor.
 
-SQLite remains the local/test backend. Neon PostgreSQL is selected with
-SA_DATABASE_URL or an explicit DATABASE_URL Flask configuration value.
-Application modules continue to use the existing db_all/db_one/db_exec helpers.
+PostgreSQL is the runtime backend. SA_DATABASE_URL is the single connection
+setting. SQLite is retained only for the pytest configuration.
 """
 import re
 import sqlite3
 from collections.abc import Iterable, Mapping
 from typing import Any
+from urllib.parse import urlsplit
 
 from flask import current_app, g
 
@@ -343,6 +343,20 @@ def is_postgres() -> bool:
     return bool(current_app.config.get("DATABASE_URL"))
 
 
+def validate_database_url(database_url: str) -> str:
+    """Reject missing, non-PostgreSQL, non-SSL, or wrong-database URLs."""
+    if not database_url:
+        raise RuntimeError("SA_DATABASE_URL is required")
+    parsed = urlsplit(database_url)
+    if parsed.scheme.lower() not in {"postgres", "postgresql"}:
+        raise RuntimeError("SA_DATABASE_URL must use a PostgreSQL URL")
+    if parsed.path.strip("/") != "defaultdb":
+        raise RuntimeError("SA_DATABASE_URL must target the defaultdb database")
+    if "sslmode=require" not in database_url.lower():
+        raise RuntimeError("SA_DATABASE_URL must include sslmode=require")
+    return database_url
+
+
 def _postgres_schema_statements(schema: str) -> list[str]:
     """Strip SQL comments and return only executable PostgreSQL statements."""
     statements = []
@@ -429,6 +443,7 @@ def get_db():
     if "db" not in g:
         database_url = current_app.config.get("DATABASE_URL")
         if database_url:
+            validate_database_url(database_url)
             try:
                 import psycopg
                 conn = psycopg.connect(
@@ -440,12 +455,15 @@ def get_db():
                 raise RuntimeError("Psycopg 3 is required when SA_DATABASE_URL is configured") from exc
             g.db = PsycopgConnection(conn)
             g.db_backend = "postgres"
-        else:
-            conn = sqlite3.connect(current_app.config["DATABASE"], timeout=15)
+        elif (current_app.config.get("ENVIRONMENT") == "testing"
+              and current_app.config.get("TEST_DATABASE")):
+            conn = sqlite3.connect(current_app.config["TEST_DATABASE"], timeout=15)
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA foreign_keys = ON")
             g.db = conn
             g.db_backend = "sqlite"
+        else:
+            raise RuntimeError("SA_DATABASE_URL is required")
     return g.db
 
 
@@ -473,7 +491,8 @@ def init_db() -> None:
         db.execute("CREATE INDEX IF NOT EXISTS idx_extclients_device ON extension_clients(device_id)")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_nocase ON users (LOWER(username))")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_nocase ON users (LOWER(email))")
-    else:
+    elif (current_app.config.get("ENVIRONMENT") == "testing"
+          and current_app.config.get("TEST_DATABASE")):
         db.executescript(SCHEMA)
         extension_columns = {row["name"] for row in db.execute("PRAGMA table_info(extension_clients)")}
         if "device_id" not in extension_columns:
@@ -482,6 +501,8 @@ def init_db() -> None:
                 "INTEGER REFERENCES devices(id) ON DELETE SET NULL"
             )
         db.execute("CREATE INDEX IF NOT EXISTS idx_extclients_device ON extension_clients(device_id)")
+    else:
+        raise RuntimeError("SA_DATABASE_URL is required")
 
     now = ts()
     for key, spec in SETTINGS_SPEC.items():
@@ -508,11 +529,14 @@ def _log_database_startup(app) -> None:
             "SELECT table_name FROM information_schema.tables "
             "WHERE table_schema = current_schema()"
         ).fetchall()
-    else:
+    elif (app.config.get("ENVIRONMENT") == "testing"
+          and app.config.get("TEST_DATABASE")):
         rows = db.execute(
             "SELECT name FROM sqlite_master "
             "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
         ).fetchall()
+    else:
+        raise RuntimeError("SA_DATABASE_URL is required")
 
     found = {row[0] for row in rows}
     table_count = len(found & APPLICATION_TABLE_NAMES)

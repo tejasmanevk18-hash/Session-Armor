@@ -1,6 +1,5 @@
 """Device Protection Connect: connect/disconnect truthfulness, heartbeat expiry, extension pairing and reports."""
 import json
-import sqlite3
 from datetime import timedelta
 from pathlib import Path
 
@@ -267,23 +266,6 @@ def test_unverified_extension_cannot_borrow_another_devices_protection(app, admi
                       headers=auth(token))
     assert report.status_code == 409 and report.get_json()["code"] == "PROTECTION_DISCONNECTED"
     assert db_count(app, "SELECT COUNT(*) FROM web_threat_reports") == 0
-
-
-def test_existing_database_gets_additive_extension_device_migration(tmp_path):
-    from app import create_app
-
-    legacy_db = tmp_path / "legacy.db"
-    connection = sqlite3.connect(legacy_db)
-    connection.execute("CREATE TABLE extension_clients (id INTEGER PRIMARY KEY, user_id INTEGER, status TEXT)")
-    connection.commit()
-    connection.close()
-
-    migrated = create_app({"DATABASE": str(legacy_db), "TESTING": True, "SECRET_KEY": "m" * 48})
-    with migrated.app_context():
-        from database import get_db
-        columns = {row["name"] for row in get_db().execute("PRAGMA table_info(extension_clients)")}
-        assert "device_id" in columns
-        assert get_db().execute("SELECT COUNT(*) FROM extension_clients").fetchone()[0] == 0
 
 
 def test_pairing_rejects_missing_or_invalid_key_without_consuming_code(app, admin):

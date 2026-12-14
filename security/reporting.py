@@ -125,7 +125,7 @@ def build_recommendations(d: dict) -> list[str]:
     out += [
         "Serve the application only over HTTPS and set SA_ENV=production so the session cookie carries the Secure flag.",
         "Keep SA_SECRET_KEY private and rotate it if it is ever exposed (rotation signs everyone out).",
-        "Back up the SQLite database and review the Security Event Logs regularly.",
+        "Back up the PostgreSQL database and review the Security Event Logs regularly.",
         "Remember the limits: device keys protect against stolen cookies and replayed traffic, not against malware "
         "running inside a trusted browser or an already-compromised computer.",
     ]

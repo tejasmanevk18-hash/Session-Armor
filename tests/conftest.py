@@ -1,4 +1,4 @@
-"""Shared pytest fixtures. Every test gets a brand-new SQLite file, so tests never touch instance/."""
+"""Shared pytest fixtures. Runtime PostgreSQL is tested separately; tests use isolated SQLite."""
 import os
 import re
 import sys
@@ -8,8 +8,9 @@ from pathlib import Path
 # Make the project root importable and point the module-level `app` at a throw-away DB.
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-os.environ.setdefault("SA_DATABASE", str(Path(tempfile.mkdtemp()) / "import.db"))
+os.environ.setdefault("SA_TEST_DATABASE", str(Path(tempfile.mkdtemp()) / "import.db"))
 os.environ.setdefault("SA_SECRET_KEY", "t" * 48)
+os.environ["SA_ENV"] = "testing"
 os.environ["SA_DATABASE_URL"] = ""
 
 import pytest  # noqa: E402
@@ -21,7 +22,7 @@ PASSWORD = "Str0ng!Passw0rd"
 
 @pytest.fixture()
 def app(tmp_path):
-    application = create_app({"DATABASE": str(tmp_path / "test.db"), "TESTING": True,
+    application = create_app({"TEST_DATABASE": str(tmp_path / "test.db"), "TESTING": True,
                               "SECRET_KEY": "k" * 48, "COOKIE_SECURE": False})
     yield application
 

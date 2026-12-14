@@ -31,7 +31,7 @@ def test_device_verification_happy_path(app, admin):
     dev = db_row(app, "SELECT * FROM devices WHERE device_uid=?", (uid,))
     assert dev["verification_status"] == "verified" and dev["trust_status"] == "trusted"
     assert db_row(app, "SELECT device_id FROM sessions")["device_id"] == dev["id"]
-    cols = [r[1] for r in __import__("sqlite3").connect(app.config["DATABASE"]).execute("PRAGMA table_info(devices)")]
+    cols = [r[1] for r in __import__("sqlite3").connect(app.config["TEST_DATABASE"]).execute("PRAGMA table_info(devices)")]
     assert "private_key" not in cols  # the server schema has no place for a private key
 
 

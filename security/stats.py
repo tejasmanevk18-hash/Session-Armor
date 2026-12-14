@@ -1,6 +1,6 @@
 """
 Statistics used by the dashboard, threat center and PDF report.
-Every number is computed from SQLite at request time; nothing is hardcoded.
+Every number is computed from the database at request time; nothing is hardcoded.
 """
 from __future__ import annotations
 

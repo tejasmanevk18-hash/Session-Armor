@@ -21,7 +21,7 @@ def utcnow() -> datetime:
 
 
 def ts(dt: datetime | None = None) -> str:
-    """Format a datetime as the UTC string stored in SQLite."""
+    """Format a datetime as the UTC string stored in the database."""
     return (dt or utcnow()).astimezone(timezone.utc).strftime(DT_FMT)
 
 
