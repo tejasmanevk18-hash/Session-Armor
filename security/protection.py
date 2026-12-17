@@ -316,17 +316,10 @@ def pair_extension(code: str, name: str, browser: str, version: str, public_key:
             device_uid = "dev_" + secrets.token_urlsafe(9)
             device_cursor = db.execute(
                 """INSERT INTO devices (device_uid, user_id, name, browser, public_key, key_fingerprint,
-                   registered_at, is_test) VALUES (?,?,?,?,?,?,?,0) RETURNING id""",
+                   registered_at, is_test) VALUES (?,?,?,?,?,?,?,0)""",
                 (device_uid, row["user_id"], clean_text(name, 60) or "Chrome extension",
                  clean_text(browser, 40) or "Chrome", public_key.strip(), key_fingerprint, now))
-            if hasattr(device_cursor, "fetchone"):
-                device_row = device_cursor.fetchone()
-                if device_row is not None:
-                    device_id = int(device_row["id"] if "id" in device_row else device_row[0])
-                else:
-                    device_id = 0
-            else:
-                device_id = 0
+            device_id = int(device_cursor.lastrowid)
             device = db.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
 
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)

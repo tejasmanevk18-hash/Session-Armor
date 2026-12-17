@@ -40,6 +40,16 @@ def test_extension_external_pairing_is_origin_constrained():
     assert 'session-armor-connect' in content
 
 
+def test_extension_pairing_insert_does_not_use_returning():
+    protection_source = (Path(__file__).parent.parent / "security" / "protection.py").read_text(encoding="utf-8")
+    pairing_insert = protection_source[
+        protection_source.index("INSERT INTO devices"):
+        protection_source.index("registered_at, is_test) VALUES", protection_source.index("INSERT INTO devices")) + 120
+    ]
+    assert "RETURNING" not in pairing_insert.upper()
+    assert "device_cursor.lastrowid" in protection_source
+
+
 def test_protection_page_exposes_separate_optional_store_configuration(admin):
     response = admin.get("/protection")
     html = response.get_data(as_text=True)

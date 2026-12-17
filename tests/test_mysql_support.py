@@ -65,6 +65,26 @@ def test_get_db_uses_pymysql(monkeypatch):
     assert calls["ssl"] == {"check_hostname": True}
 
 
+def test_pymysql_cursor_exposes_lastrowid_without_returning():
+    from database import PyMySQLCursor
+
+    class UnderlyingCursor:
+        rowcount = 1
+        lastrowid = 4242
+        description = None
+
+        def execute(self, sql, args=()):
+            assert "RETURNING" not in sql.upper()
+
+    cursor = PyMySQLCursor(UnderlyingCursor())
+    cursor.execute(
+        "INSERT INTO devices (device_uid) VALUES (%s)",
+        ("dev_test",),
+    )
+
+    assert cursor.lastrowid == 4242
+
+
 class _StartupCursor:
     def __init__(self, rows=None, first=None):
         self._rows = rows or []
