@@ -17,7 +17,14 @@ def test_mysql_application_table_names():
 
 def test_runtime_database_sources_do_not_use_postgresql():
     root = Path(__file__).resolve().parents[1]
-    runtime_files = [root / "database.py", root / "app.py", root / "requirements.txt"]
+    runtime_files = [
+        root / "database.py",
+        root / "app.py",
+        root / "requirements.txt",
+        root / "routes" / "auth.py",
+        root / "routes" / "notifications.py",
+    ]
+    runtime_files.extend(path for path in (root / "security").glob("*.py"))
     runtime_text = "\n".join(path.read_text() for path in runtime_files).lower()
     assert "psycopg" not in runtime_text
     assert "postgresql" not in runtime_text
@@ -313,3 +320,4 @@ def test_mysql_schema_and_helpers():
         assert db_count("SELECT COUNT(*) FROM users") >= 0
         assert db_one("SELECT COUNT(*) AS n FROM settings")["n"] >= 0
         assert get_db().execute("SELECT 1").fetchone()[0] == 1
+

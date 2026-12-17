@@ -9,7 +9,7 @@ from flask import (Blueprint, current_app, flash, g, redirect, render_template, 
                    url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import db_count, db_exec, db_one, get_db, for_update, is_postgres
+from database import db_count, db_exec, db_one, get_db, for_update
 from routes.helpers import login_required
 from security import detection_engine, email_service, session_manager
 from security.security_utils import (EMAIL_RE, USERNAME_RE, clean_text, keyed_hash, parse_ts, password_errors,
@@ -92,9 +92,6 @@ def _start_password_reset(email: str):
     ip_hash = _reset_hash("ip", request.remote_addr or "unknown")
     db.execute("BEGIN IMMEDIATE")
     try:
-        if is_postgres():
-            db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (email_hash,))
-            db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (ip_hash,))
         db.execute("DELETE FROM password_reset_requests WHERE created_at < ?",
                    (ts(now - timedelta(days=1)),))
         email_count = db.execute(
@@ -318,12 +315,15 @@ def login():
         _log_login(user, identifier, False, "bad credentials" if user else "unknown user")
         if user:
             db = get_db()
+            db.execute(
+                "UPDATE users SET failed_logins = failed_logins + 1 WHERE id = ?",
+                (user["id"],),
+            )
+            db.commit()
             counter = db.execute(
-                "UPDATE users SET failed_logins = failed_logins + 1 "
-                "WHERE id = ? RETURNING failed_logins",
+                "SELECT failed_logins FROM users WHERE id = ?",
                 (user["id"],),
             ).fetchone()
-            db.commit()
             failures = int(counter[0]) if counter else user["failed_logins"] + 1
             if failures >= current_app.config["MAX_FAILED_LOGINS"]:
                 db_exec("UPDATE users SET failed_logins = 0, locked_until = ? WHERE id = ?",

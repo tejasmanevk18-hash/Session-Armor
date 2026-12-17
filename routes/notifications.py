@@ -3,7 +3,7 @@ import re
 
 from flask import Blueprint, current_app, g, jsonify, make_response, render_template, request
 
-from database import db_exec, get_db
+from database import db_exec, get_db, is_mysql
 from routes.helpers import api_error, json_body, login_required
 from security import notifications
 from security.security_utils import ts
@@ -37,14 +37,22 @@ def register_installation():
         db.rollback()
         return api_error("FID_OWNERSHIP", "This installation is already associated with another account.", 409)
     now = ts()
-    db.execute(
-        """INSERT INTO fcm_installations (fid, user_id, session_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?)
-           ON CONFLICT(fid) DO UPDATE
-           SET session_id=excluded.session_id, updated_at=excluded.updated_at
-           WHERE fcm_installations.user_id=excluded.user_id""",
-        (fid, g.user["id"], g.session["id"], now, now),
-    )
+    if is_mysql():
+        db.execute(
+            """INSERT INTO fcm_installations (fid, user_id, session_id, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?)
+               ON DUPLICATE KEY UPDATE
+               session_id=VALUES(session_id), updated_at=VALUES(updated_at)""",
+            (fid, g.user["id"], g.session["id"], now, now),
+        )
+    else:
+        db.execute(
+            """INSERT INTO fcm_installations (fid, user_id, session_id, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(fid) DO UPDATE SET
+               session_id=excluded.session_id, updated_at=excluded.updated_at""",
+            (fid, g.user["id"], g.session["id"], now, now),
+        )
     db.commit()
     return jsonify(ok=True, message="Notification device registered.")
 
