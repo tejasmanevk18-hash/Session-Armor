@@ -128,6 +128,9 @@ def create_app(test_config: dict | None = None) -> Flask:
             "cookie_secure": app.config["COOKIE_SECURE"],
             "firebase_notifications_enabled": notifications.is_configured(),
             "firebase_web_config": notifications.public_web_config(),
+            "chrome_extension_id": app.config["SA_CHROME_EXTENSION_ID"],
+            "chrome_store_url": app.config["SA_CHROME_STORE_URL"],
+            "chrome_server_origin": app.config["SA_PUBLIC_URL"] or "",
         }
 
     @app.template_filter("dt")

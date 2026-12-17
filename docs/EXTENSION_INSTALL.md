@@ -1,16 +1,28 @@
 # Session Armor Browser Extension (Chrome, Manifest V3)
 
+## Chrome Web Store (normal users)
+1. Open Session Armor and go to **Protection**.
+2. If the listing is configured, select **Add to Chrome** and complete the Chrome Web Store installation.
+3. Return to Session Armor and select **Connect Browser**.
+4. Re-enter your account password when prompted.
+5. Confirm **Chrome Connected Successfully**. If protection is not active, use **Start Protection**.
+
+The Store listing URL and Store/extension ID are not placeholders in this project. Until they are provided by deployment
+configuration, the Protection page clearly shows that the Store listing is not configured.
+
 ## Install (developer mode)
-1. Start Session Armor: `python app.py` and open http://127.0.0.1:5000
+1. Start Session Armor and open `https://session-armor.onrender.com`. The external-connection flow is restricted to
+   that production website origin.
 2. Chrome: open `chrome://extensions`, switch on **Developer mode**.
 3. Click **Load unpacked** and choose the `extension/` folder of this project.
+4. Set `SA_CHROME_EXTENSION_ID` to the installed unpacked extension ID and set `SA_PUBLIC_URL` to the exact
+   production website origin.
 
 ## Pair it with your account
 1. In Session Armor sign in and go to **Protection**.
-2. Click **Generate pairing code**, enter your password, and copy the one-time code (valid 10 minutes, works once).
-3. Click the extension icon, enter the server address (`http://127.0.0.1:5000`) and the code, then click **Pair**.
-   Chrome asks for permission to contact that specific server origin; allow it to complete pairing. The extension
-   requests access only to the server you enter, not to all websites.
+2. Select **Connect Browser**, enter your password, and approve the browser connection. The existing one-time
+   secure authorization is created and exchanged automatically.
+3. For the popup/manual fallback, open the extension and use **Pair this browser**.
 4. In Session Armor go to **Devices** and click **Verify paired extension**. Pairing registers an unverified device
    key; verification requires a fresh server challenge signed by the key held by the extension.
 5. After verification binds this session to the device, go to **Protection** and click **Start protection**.

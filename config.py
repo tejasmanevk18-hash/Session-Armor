@@ -113,6 +113,8 @@ class Config:
     BREVO_SENDER_EMAIL = os.environ.get("BREVO_SENDER_EMAIL", "").strip()
     BREVO_SENDER_NAME = os.environ.get("BREVO_SENDER_NAME", "").strip()
     SA_PUBLIC_URL = os.environ.get("SA_PUBLIC_URL", "").strip().rstrip("/")
+    SA_CHROME_EXTENSION_ID = os.environ.get("SA_CHROME_EXTENSION_ID", "").strip()
+    SA_CHROME_STORE_URL = os.environ.get("SA_CHROME_STORE_URL", "").strip()
 
     TESTING = ENVIRONMENT == "testing"
 

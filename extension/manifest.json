@@ -6,7 +6,11 @@
   "description": "Warns about look-alike domains, unencrypted logins and suspicious login pages, and reports flagged hostnames to your Session Armor server. Heuristic protection only.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://session-armor.onrender.com/*"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "externally_connectable": {
+    "matches": ["https://session-armor.onrender.com/*"]
+  },
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {

@@ -16,6 +16,7 @@ const DEDUPE_MS = 10 * 60 * 1000;
 const MAX_ALERTS = 25;
 const KEY_DB = "session-armor-extension";
 const KEY_STORE = "device-keys";
+const PRODUCTION_ORIGIN = "https://session-armor.onrender.com";
 const recentReports = new Map();      // host|level -> time (in-memory de-dupe; resets when the worker sleeps)
 
 const defaults = { server: "", token: "", clientUid: "", deviceUid: "", enabled: true, protectionConnected: null, lastSync: null,
@@ -114,6 +115,13 @@ async function pair(serverInput, code) {
     protectionConnected: null, lastError: "", enabled: true });
   await heartbeat();
   return { ok: true };
+}
+
+function validProductionPairRequest(serverInput, code) {
+  let server;
+  try { server = new URL(serverInput || "").origin; } catch (_) { return false; }
+  return server === PRODUCTION_ORIGIN &&
+    /^[A-Z0-9]{4}-?[A-Z0-9]{4}$/i.test(String(code || "").trim());
 }
 
 async function unpair() {
@@ -215,6 +223,15 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       case "SA_SIGN_CHALLENGE":
       case "SA_SIGN_REQUEST": return dashboardRequest(sender, msg);
       case "PAIR": return sender.tab ? { ok: false } : pair(msg.server, msg.code);
+      case "SA_EXTENSION_STATUS":
+        if (!sender.tab) return { ok: false };
+        try { if (new URL(sender.tab.url).origin !== PRODUCTION_ORIGIN) return { ok: false }; } catch (_) { return { ok: false }; }
+        return { ok: true, paired: isPaired(await getState()) };
+      case "SA_CONNECT_BROWSER":
+        if (!sender.tab) return { ok: false };
+        try { if (new URL(sender.tab.url).origin !== PRODUCTION_ORIGIN) return { ok: false }; } catch (_) { return { ok: false }; }
+        if (!validProductionPairRequest(msg.server, msg.code)) return { ok: false, message: "Invalid connection request." };
+        return pair(msg.server, msg.code);
       case "UNPAIR": if (!sender.tab) await unpair(); return { ok: true };
       case "SET_ENABLED": if (sender.tab) return { ok: false }; await setState({ enabled: !!msg.enabled }); await heartbeat(); return { ok: true };
       case "SYNC": if (!sender.tab) await heartbeat(); return { ok: true };
@@ -225,6 +242,19 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       case "CLEAR_ALERTS": if (!sender.tab) await setState({ alerts: [] }); return { ok: true };
       default: return { ok: false };
     }
+  })().then(reply);
+  return true;
+});
+
+chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
+  (async () => {
+    if (sender.origin !== PRODUCTION_ORIGIN) return { ok: false };
+    if (msg?.type === "SA_EXTENSION_STATUS") return { ok: true, paired: isPaired(await getState()) };
+    if (msg?.type === "SA_CONNECT_BROWSER") {
+      if (!validProductionPairRequest(msg.server, msg.code)) return { ok: false, message: "Invalid connection request." };
+      return pair(msg.server, msg.code);
+    }
+    return { ok: false };
   })().then(reply);
   return true;
 });

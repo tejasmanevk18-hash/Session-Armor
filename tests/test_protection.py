@@ -26,7 +26,26 @@ def test_static_javascript_files_use_javascript_mime_type(app):
 def test_extension_requests_server_access_only_when_pairing():
     manifest = json.loads((Path(__file__).parent.parent / "extension" / "manifest.json").read_text())
     assert manifest["optional_host_permissions"] == ["http://*/*", "https://*/*"]
-    assert "host_permissions" not in manifest
+    assert manifest["host_permissions"] == ["https://session-armor.onrender.com/*"]
+    assert manifest["externally_connectable"]["matches"] == ["https://session-armor.onrender.com/*"]
+
+
+def test_extension_external_pairing_is_origin_constrained():
+    background = (Path(__file__).parent.parent / "extension" / "background.js").read_text()
+    content = (Path(__file__).parent.parent / "extension" / "content.js").read_text(encoding="utf-8")
+    assert 'chrome.runtime.onMessageExternal.addListener' in background
+    assert 'sender.origin !== PRODUCTION_ORIGIN' in background
+    assert 'new URL(sender.tab.url).origin !== PRODUCTION_ORIGIN' in background
+    assert 'validProductionPairRequest' in background
+    assert 'session-armor-connect' in content
+
+
+def test_protection_page_exposes_separate_optional_store_configuration(admin):
+    response = admin.get("/protection")
+    html = response.get_data(as_text=True)
+    assert "Protect Your Chrome Browser" in html
+    assert "Connect Browser" in html
+    assert "Chrome Web Store listing not configured" in html
 
 
 # ------------------------------------------------------------------ risk engine

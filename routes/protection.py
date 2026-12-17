@@ -85,7 +85,7 @@ def pairing_code():
         return api_error("REAUTH_FAILED", "Password confirmation failed.", 403)
     code, ttl = protection.create_pairing_code(g.user["id"])
     return jsonify(ok=True, code=code, expires_in=ttl,
-                   message="Enter this one-time code in the Session Armor extension. It works once.")
+                   message="A secure one-time connection authorization was created.")
 
 
 @bp.post("/api/protection/extensions/<uid>/revoke")

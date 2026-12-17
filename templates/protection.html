@@ -6,15 +6,58 @@
 {% block content %}
 {% include '_protection_panel.html' %}
 
+<section class="panel mt-3" id="chrome-connect"
+         data-store-url="{{ chrome_store_url|e }}"
+         data-extension-id="{{ chrome_extension_id|e }}"
+         data-server-origin="{{ chrome_server_origin|e }}">
+  <div class="panel-head">
+    <div>
+      <h2>Protect Your Chrome Browser</h2>
+      <p class="text-muted small mb-0 mt-1">Install the browser helper, then connect this browser to your account.</p>
+    </div>
+  </div>
+  <div class="panel-body">
+    <ol class="chrome-connect-steps mb-3">
+      <li class="active"><span>1</span><b>Add</b></li>
+      <li id="chrome-step-connect"><span>2</span><b>Connect</b></li>
+      <li id="chrome-step-active"><span>3</span><b>Protect</b></li>
+    </ol>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <button class="btn btn-sa" id="chrome-connect-launch" type="button">
+        <i class="bi bi-browser-chrome me-1"></i>Connect Chrome
+      </button>
+      {% if chrome_store_url %}
+      <a class="btn btn-sa" id="chrome-store-link" href="{{ chrome_store_url }}" target="_blank" rel="noopener noreferrer">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Add to Chrome
+      </a>
+      {% endif %}
+      <button class="btn btn-sa" id="chrome-connect-btn" type="button">
+        <i class="bi bi-plug me-1"></i>Connect Browser
+      </button>
+      <button class="btn btn-ghost" id="chrome-check-btn" type="button">Check connection</button>
+    </div>
+    {% if not chrome_store_url %}
+    <div class="alert alert-info mt-3 mb-0">
+      <b>Chrome Web Store listing not configured.</b> For development testing, load the <span class="mono">extension/</span>
+      folder in <span class="mono">chrome://extensions</span> and set <span class="mono">SA_CHROME_EXTENSION_ID</span> to
+      the installed extension ID. No Store installation is available yet.
+    </div>
+    {% endif %}
+    <div id="chrome-connect-status" class="chrome-connect-status mt-3" role="status" aria-live="polite">
+      Checking browser connection…
+    </div>
+  </div>
+</section>
+
 <div class="panel mt-3">
   <div class="panel-head">
     <div>
       <h2>Browser extension</h2>
-      <p class="text-muted small mb-0 mt-1">Pair a browser to receive alerts about risky sites.</p>
+      <p class="text-muted small mb-0 mt-1">Advanced and popup pairing options remain available.</p>
     </div>
     <div class="d-flex gap-2">
       <a class="btn btn-ghost btn-sm" href="{{ url_for('devices.page') }}"><i class="bi bi-laptop me-1"></i>Manage devices</a>
-      <button class="btn btn-sa btn-sm" id="btn-pair" type="button"><i class="bi bi-link-45deg me-1"></i>Generate pairing code</button>
+      <button class="btn btn-ghost btn-sm" id="btn-pair" type="button"><i class="bi bi-key me-1"></i>Popup pairing fallback</button>
     </div>
   </div>
   <div class="panel-body">

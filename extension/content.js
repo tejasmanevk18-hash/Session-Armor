@@ -9,6 +9,23 @@
 
   window.addEventListener("message", async (event) => {
     const request = event.data;
+    if (event.source === window && event.origin === location.origin &&
+        request && request.source === "session-armor-connect") {
+      let response;
+      if (request.type === "SA_EXTENSION_STATUS") {
+        try { response = await chrome.runtime.sendMessage({ type: "SA_EXTENSION_STATUS" }); }
+        catch (_) { response = { ok: false }; }
+      } else if (request.type === "SA_CONNECT_BROWSER" &&
+                 typeof request.server === "string" && typeof request.code === "string") {
+        try { response = await chrome.runtime.sendMessage({ type: "SA_CONNECT_BROWSER", server: request.server, code: request.code }); }
+        catch (_) { response = { ok: false, message: "The browser extension could not start the connection." }; }
+      } else {
+        response = { ok: false };
+      }
+      window.postMessage({ source: "session-armor-connect-response",
+        request_id: request.request_id, response }, location.origin);
+      return;
+    }
     if (event.source !== window || event.origin !== location.origin ||
         !request || request.source !== "session-armor-dashboard" ||
         typeof request.request_id !== "string" ||

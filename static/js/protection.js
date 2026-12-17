@@ -278,4 +278,108 @@
   pollTimer = setInterval(() => { if (!busy && !document.hidden) refresh(); }, 10000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   loadRecord().then((r) => { record = r; }).finally(refresh);
+
+  const chromeConnect = $("chrome-connect");
+  if (chromeConnect) {
+    const status = $("chrome-connect-status");
+    const connectBtn = $("chrome-connect-btn");
+    const checkBtn = $("chrome-check-btn");
+    const launchBtn = $("chrome-connect-launch");
+    const extensionId = chromeConnect.dataset.extensionId;
+    const serverOrigin = chromeConnect.dataset.serverOrigin;
+
+    const setConnectStatus = (kind, title, detail) => {
+      status.className = "chrome-connect-status " + (kind || "");
+      status.innerHTML = "";
+      const heading = document.createElement("b");
+      heading.textContent = title;
+      const text = document.createElement("div");
+      text.textContent = detail || "";
+      status.append(heading, text);
+    };
+
+    const extensionRequest = (message) => new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => { if (settled) return; settled = true; resolve(value || { ok: false }); };
+      if (window.chrome && chrome.runtime && chrome.runtime.sendMessage && extensionId) {
+        try {
+          chrome.runtime.sendMessage(extensionId, message, (response) => finish(chrome.runtime.lastError ? { ok: false } : response));
+          setTimeout(() => finish({ ok: false }), 1200);
+          return;
+        } catch (_) {}
+      }
+      const requestId = "sa-" + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+      const receive = (event) => {
+        if (event.source !== window || event.origin !== location.origin ||
+            event.data?.source !== "session-armor-connect-response" ||
+            event.data.request_id !== requestId) return;
+        window.removeEventListener("message", receive);
+        finish(event.data.response || { ok: false });
+      };
+      window.addEventListener("message", receive);
+      window.postMessage({ source: "session-armor-connect", request_id: requestId, ...message }, location.origin);
+      setTimeout(() => { window.removeEventListener("message", receive); finish({ ok: false }); }, 1500);
+    });
+
+    const checkExtension = async () => {
+      setConnectStatus("", "Checking Chrome connection…", "Make sure the Session Armor extension is installed and enabled.");
+      const result = await extensionRequest({ type: "SA_EXTENSION_STATUS" });
+      if (!result.ok) {
+        setConnectStatus("error", "Chrome helper not detected", "Install the extension, then return here and try again.");
+        return false;
+      }
+      setConnectStatus(result.paired ? "paired" : "", result.paired ? "Chrome helper is paired" : "Chrome helper is installed",
+                        result.paired ? "This browser is paired. Protection status is shown below." : "Click Connect Browser to finish pairing.");
+      return !!result.paired;
+    };
+
+    checkBtn.addEventListener("click", checkExtension);
+    launchBtn.addEventListener("click", () => {
+      if (chromeConnect.dataset.storeUrl) {
+        document.getElementById("chrome-store-link")?.focus();
+      } else {
+        checkExtension();
+      }
+    });
+    connectBtn.addEventListener("click", async () => {
+      if (connectBtn.disabled) return;
+      connectBtn.disabled = true;
+      try {
+        const password = await SA.dialog({
+          title: "Connect this Chrome browser",
+          text: "Enter your account password to authorize this browser connection.",
+          confirmLabel: "Connect Browser",
+          input: { label: "Account password", type: "password", autocomplete: "current-password" },
+        });
+        if (!password) return;
+        const codeResponse = await SA.api("/api/protection/pairing-code", { body: { password } });
+        if (!codeResponse.data.ok) {
+          setConnectStatus("error", "Could not start connection", codeResponse.data.message || "Please try again.");
+          return;
+        }
+        if (!serverOrigin) {
+          setConnectStatus("error", "Connection is not configured", "This deployment needs a public HTTPS address.");
+          return;
+        }
+        setConnectStatus("", "Connecting browser…", "Approve any browser prompt, then wait for confirmation.");
+        const result = await extensionRequest({
+          type: "SA_CONNECT_BROWSER",
+          server: serverOrigin,
+          code: codeResponse.data.code,
+        });
+        if (!result.ok) {
+          setConnectStatus("error", "Chrome connection failed", result.message || "Install or enable the helper, then try again.");
+          return;
+        }
+        setConnectStatus("success", "Chrome Connected Successfully", "This browser is paired to your Session Armor account.");
+        refresh();
+      } catch (error) {
+        setConnectStatus("error", "Chrome connection failed", error.message || "Please try again.");
+      } finally {
+        connectBtn.disabled = false;
+      }
+    });
+
+    checkExtension();
+  }
 })();
