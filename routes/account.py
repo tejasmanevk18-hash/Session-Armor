@@ -3,7 +3,7 @@ from flask import Blueprint, current_app, flash, g, redirect, render_template, r
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from config import SETTINGS_SPEC
-from database import db_all, db_count, db_exec, db_one, get_all_settings
+from database import db_all, db_count, db_exec, db_one, get_all_settings, settings_key_column
 from routes.helpers import is_admin, login_required
 from security import detection_engine, session_manager
 from security.security_utils import EMAIL_RE, clean_text, password_errors, ts
@@ -40,8 +40,11 @@ def settings():
             for key, value in new_values.items():
                 if value != current[key]:
                     changed.append(f"{key}: {current[key]} -> {value}")
-                    db_exec("UPDATE settings SET value = ?, updated_at = ?, updated_by = ? WHERE key = ?",
-                            (str(value), ts(), g.user["id"], key))
+                    settings_update = (
+                        f"UPDATE settings SET value = ?, updated_at = ?, updated_by = ? "
+                        f"WHERE {settings_key_column()} = ?"
+                    )
+                    db_exec(settings_update, (str(value), ts(), g.user["id"], key))
             if changed:
                 detection_engine.record_security_event("SETTINGS_CHANGED", user_id=g.user["id"],
                                                        session_id=g.session["id"], detail="; ".join(changed),

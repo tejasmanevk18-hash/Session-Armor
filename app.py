@@ -42,6 +42,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
+    if app.config.get("DATABASE_URL"):
+        database.validate_database_url(app.config["DATABASE_URL"])
     database.init_app(app)
 
     # ------------------------------------------------------------ request pipeline

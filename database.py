@@ -1,14 +1,14 @@
 """
 Database access layer for Session Armor.
 
-PostgreSQL is the runtime backend. SA_DATABASE_URL is the single connection
+MySQL is the runtime backend. SA_DATABASE_URL is the single connection
 setting. SQLite is retained only for the pytest configuration.
 """
 import re
 import sqlite3
 from collections.abc import Iterable, Mapping
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from flask import current_app, g
 
@@ -265,7 +265,7 @@ APPLICATION_TABLE_NAMES = frozenset(
 
 
 class DatabaseRow(Mapping[str, Any]):
-    """Psycopg row with sqlite3-compatible mapping and positional access."""
+    """PyMySQL row with mapping and positional access."""
 
     __slots__ = ("_names", "_values")
 
@@ -291,41 +291,42 @@ class DatabaseRow(Mapping[str, Any]):
         return self._names
 
 
-class PsycopgCursor:
+class PyMySQLCursor:
     def __init__(self, cursor):
         self._cursor = cursor
         self.rowcount = cursor.rowcount
 
     def execute(self, sql: str, args=()):
-        # BEGIN IMMEDIATE is SQLite-only; Psycopg transactions use BEGIN.
+        # BEGIN IMMEDIATE is SQLite-only; MySQL uses START TRANSACTION.
         if sql.strip().upper() == "BEGIN IMMEDIATE":
-            sql = "BEGIN"
+            sql = "START TRANSACTION"
         self._cursor.execute(sql.replace("?", "%s"), args or ())
         self.rowcount = self._cursor.rowcount
+        self.lastrowid = self._cursor.lastrowid
         return self
 
     def _rows(self, rows):
-        names = tuple(column.name for column in (self._cursor.description or []))
+        names = tuple(column[0] for column in (self._cursor.description or []))
         return [DatabaseRow(names, row) for row in rows]
 
     def fetchone(self):
         row = self._cursor.fetchone()
         if row is None:
             return None
-        names = tuple(column.name for column in (self._cursor.description or []))
+        names = tuple(column[0] for column in (self._cursor.description or []))
         return DatabaseRow(names, row)
 
     def fetchall(self):
         return self._rows(self._cursor.fetchall())
 
 
-class PsycopgConnection:
+class PyMySQLConnection:
     def __init__(self, connection):
         self._connection = connection
 
     def execute(self, sql: str, args=()):
         cursor = self._connection.cursor()
-        wrapper = PsycopgCursor(cursor)
+        wrapper = PyMySQLCursor(cursor)
         wrapper.execute(sql, args)
         return wrapper
 
@@ -339,122 +340,71 @@ class PsycopgConnection:
         self._connection.close()
 
 
-def is_postgres() -> bool:
+def is_mysql() -> bool:
     return bool(current_app.config.get("DATABASE_URL"))
 
 
+def settings_key_column() -> str:
+    return "`key`" if is_mysql() else "key"
+
+
 def validate_database_url(database_url: str) -> str:
-    """Reject missing, non-PostgreSQL, non-SSL, or wrong-database URLs."""
+    """Reject missing, non-MySQL, non-SSL, or wrong-database URLs."""
     if not database_url:
         raise RuntimeError("SA_DATABASE_URL is required")
     parsed = urlsplit(database_url)
-    if parsed.scheme.lower() not in {"postgres", "postgresql"}:
-        raise RuntimeError("SA_DATABASE_URL must use a PostgreSQL URL")
+    if parsed.scheme.lower() not in {"mysql", "mysql+pymysql"}:
+        raise RuntimeError("SA_DATABASE_URL must use a MySQL URL")
     if parsed.path.strip("/") != "defaultdb":
         raise RuntimeError("SA_DATABASE_URL must target the defaultdb database")
-    if "sslmode=require" not in database_url.lower():
-        raise RuntimeError("SA_DATABASE_URL must include sslmode=require")
+    query = {key.lower(): value[-1].lower() for key, value in parse_qs(parsed.query).items()}
+    ssl_mode = query.get("ssl-mode", query.get("sslmode", ""))
+    if ssl_mode not in {"required", "require", "true", "1"}:
+        raise RuntimeError("SA_DATABASE_URL must enable SSL")
     return database_url
 
 
-def _postgres_schema_statements(schema: str) -> list[str]:
-    """Strip SQL comments and return only executable PostgreSQL statements."""
-    statements = []
-    current = []
-    quote = None
-    i = 0
-
-    def finish_statement() -> None:
-        statement = "".join(current).strip()
-        current.clear()
-        if not statement:
-            return
-        first_word = statement.lstrip().split(None, 1)[0].upper() if statement.strip() else ""
-        if first_word in {"CREATE", "ALTER", "DROP", "INSERT", "UPDATE", "DELETE", "SET"}:
-            statements.append(statement)
-
-    while i < len(schema):
-        char = schema[i]
-        next_char = schema[i + 1] if i + 1 < len(schema) else ""
-
-        if quote:
-            current.append(char)
-            if char == quote:
-                if next_char == quote:
-                    current.append(next_char)
-                    i += 2
-                    continue
-                quote = None
-            i += 1
-            continue
-
-        if char in ("'", '"'):
-            quote = char
-            current.append(char)
-            i += 1
-            continue
-
-        if char == "-" and next_char == "-":
-            i += 2
-            while i < len(schema) and schema[i] not in "\r\n":
-                i += 1
-            continue
-
-        if char == "/" and next_char == "*":
-            i += 2
-            depth = 1
-            while i < len(schema) and depth:
-                if schema[i:i + 2] == "/*":
-                    depth += 1
-                    i += 2
-                elif schema[i:i + 2] == "*/":
-                    depth -= 1
-                    i += 2
-                else:
-                    i += 1
-            continue
-
-        if char == ";":
-            finish_statement()
-        else:
-            current.append(char)
-        i += 1
-
-    finish_statement()
-    return statements
-
-
 def for_update(sql: str) -> str:
-    """Add PostgreSQL row locking while leaving SQLite SQL valid."""
-    return f"{sql} FOR UPDATE" if is_postgres() else sql
+    """Add MySQL row locking while leaving test SQLite SQL valid."""
+    return f"{sql} FOR UPDATE" if is_mysql() else sql
 
 
 def is_unique_violation(exc: BaseException) -> bool:
     if isinstance(exc, sqlite3.IntegrityError):
         return True
     try:
-        import psycopg.errors
-        return isinstance(exc, psycopg.errors.UniqueViolation)
+        import pymysql.err
+        return isinstance(exc, pymysql.err.IntegrityError) and getattr(exc, "args", (None,))[0] == 1062
     except (ImportError, AttributeError):
         return False
+
+
+def _mysql_connection_parameters(database_url: str) -> dict:
+    validate_database_url(database_url)
+    parsed = urlsplit(database_url)
+    return {
+        "host": parsed.hostname,
+        "port": parsed.port or 3306,
+        "user": unquote(parsed.username or ""),
+        "password": unquote(parsed.password or ""),
+        "database": parsed.path.strip("/"),
+        "charset": "utf8mb4",
+        "connect_timeout": int(current_app.config.get("DATABASE_CONNECT_TIMEOUT", 10)),
+        "ssl": {"check_hostname": True},
+    }
 
 
 def get_db():
     if "db" not in g:
         database_url = current_app.config.get("DATABASE_URL")
         if database_url:
-            validate_database_url(database_url)
             try:
-                import psycopg
-                conn = psycopg.connect(
-                    database_url,
-                    connect_timeout=int(current_app.config.get("DATABASE_CONNECT_TIMEOUT", 10)),
-                    application_name="session-armor",
-                )
+                import pymysql
+                conn = pymysql.connect(**_mysql_connection_parameters(database_url))
             except ImportError as exc:
-                raise RuntimeError("Psycopg 3 is required when SA_DATABASE_URL is configured") from exc
-            g.db = PsycopgConnection(conn)
-            g.db_backend = "postgres"
+                raise RuntimeError("PyMySQL is required when SA_DATABASE_URL is configured") from exc
+            g.db = PyMySQLConnection(conn)
+            g.db_backend = "mysql"
         elif (current_app.config.get("ENVIRONMENT") == "testing"
               and current_app.config.get("TEST_DATABASE")):
             conn = sqlite3.connect(current_app.config["TEST_DATABASE"], timeout=15)
@@ -477,20 +427,22 @@ def close_db(_exc=None) -> None:
 def init_db() -> None:
     """Create all tables/indexes and seed default settings (safe to run repeatedly)."""
     db = get_db()
-    if is_postgres():
-        postgres_schema = SCHEMA.replace(
-            "INTEGER PRIMARY KEY AUTOINCREMENT",
-            "INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY",
-        ).replace(" COLLATE NOCASE", "")
-        for statement in _postgres_schema_statements(postgres_schema):
-            db.execute(statement)
-        db.execute(
-            "ALTER TABLE extension_clients ADD COLUMN IF NOT EXISTS device_id "
-            "INTEGER REFERENCES devices(id) ON DELETE SET NULL"
-        )
-        db.execute("CREATE INDEX IF NOT EXISTS idx_extclients_device ON extension_clients(device_id)")
-        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_nocase ON users (LOWER(username))")
-        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_nocase ON users (LOWER(email))")
+    if is_mysql():
+        database_row = db.execute("SELECT DATABASE()").fetchone()
+        database_name = database_row[0] if database_row is not None else None
+        rows = db.execute(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema = DATABASE()"
+        ).fetchall()
+        found_names = sorted({str(row[0]) for row in rows})
+        missing_names = sorted(APPLICATION_TABLE_NAMES - set(found_names))
+        if missing_names:
+            raise RuntimeError(
+                "Required application tables are missing. "
+                f"Current database: {database_name if database_name is not None else '<none>'}. "
+                f"Missing tables: {missing_names}. "
+                f"Tables found: {found_names}"
+            )
     elif (current_app.config.get("ENVIRONMENT") == "testing"
           and current_app.config.get("TEST_DATABASE")):
         db.executescript(SCHEMA)
@@ -505,10 +457,14 @@ def init_db() -> None:
         raise RuntimeError("SA_DATABASE_URL is required")
 
     now = ts()
+    settings_insert = (
+        f"INSERT IGNORE INTO settings ({settings_key_column()}, value, updated_at) VALUES (?, ?, ?)"
+        if is_mysql()
+        else f"INSERT OR IGNORE INTO settings ({settings_key_column()}, value, updated_at) VALUES (?, ?, ?)"
+    )
     for key, spec in SETTINGS_SPEC.items():
         db.execute(
-            "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) "
-            "ON CONFLICT(key) DO NOTHING",
+            settings_insert,
             (key, str(spec["default"]), now),
         )
     db.commit()
@@ -517,17 +473,17 @@ def init_db() -> None:
 def _log_database_startup(app) -> None:
     """Verify the initialized backend and report only non-sensitive status."""
     db = get_db()
-    backend = "PostgreSQL" if app.config.get("DATABASE_URL") else "SQLite"
+    backend = "MySQL" if app.config.get("DATABASE_URL") else "SQLite"
     app.logger.info("Database backend selected: %s", backend)
 
-    if backend == "PostgreSQL":
+    if backend == "MySQL":
         row = db.execute("SELECT 1").fetchone()
         if row is None or row[0] != 1:
-            raise RuntimeError("PostgreSQL connection verification returned no result")
-        app.logger.info("PostgreSQL connection successful")
+            raise RuntimeError("MySQL connection verification returned no result")
+        app.logger.info("MySQL connection successful")
         rows = db.execute(
             "SELECT table_name FROM information_schema.tables "
-            "WHERE table_schema = current_schema()"
+            "WHERE table_schema = DATABASE()"
         ).fetchall()
     elif (app.config.get("ENVIRONMENT") == "testing"
           and app.config.get("TEST_DATABASE")):
@@ -545,7 +501,7 @@ def _log_database_startup(app) -> None:
 
 def init_app(app) -> None:
     app.teardown_appcontext(close_db)
-    backend = "PostgreSQL" if app.config.get("DATABASE_URL") else "SQLite"
+    backend = "MySQL" if app.config.get("DATABASE_URL") else "SQLite"
     try:
         with app.app_context():
             init_db()
@@ -575,16 +531,8 @@ def db_exec(sql: str, args=()) -> int:
     db = get_db()
     statement = sql.strip()
     is_insert = statement.upper().startswith("INSERT ")
-    if is_postgres() and is_insert and " RETURNING " not in statement.upper():
-        statement = statement + " RETURNING id"
     cur = db.execute(statement, args)
     if is_insert:
-        if is_postgres():
-            row = cur.fetchone()
-            db.commit()
-            if row is None:
-                return 0
-            return int(row["id"] if "id" in row else row[0])
         db.commit()
         return getattr(cur, "lastrowid", 0)
     db.commit()
@@ -599,7 +547,10 @@ def db_count(sql: str, args=()) -> int:
 # ----------------------------------------------------------------------- settings
 def get_setting(key: str) -> int:
     spec = SETTINGS_SPEC[key]
-    row = db_one("SELECT value FROM settings WHERE key = ?", (key,))
+    row = db_one(
+        f"SELECT value FROM settings WHERE {settings_key_column()} = ?",
+        (key,),
+    )
     try:
         return int(row["value"]) if row else int(spec["default"])
     except (TypeError, ValueError):

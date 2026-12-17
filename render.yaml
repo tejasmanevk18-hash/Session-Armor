@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: session-armor
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: SA_DATABASE_URL
+        sync: false
+      - key: SA_ENV
+        value: production
+      - key: SA_SECRET_KEY
+        sync: false
