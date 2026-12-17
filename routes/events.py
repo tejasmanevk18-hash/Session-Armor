@@ -57,11 +57,14 @@ def _event_filters():
 @bp.get("/events")
 @login_required
 def logs():
-    where, args, filters = _event_filters()
+    where, args = "1=1", []
+    owner = scope_user_id()
+    if owner is not None:
+        where = "e.user_id = ?"
+        args = [owner]
     rows, page = paginate(f"{_COUNT} WHERE {where}", f"{_SELECT} WHERE {where} ORDER BY e.id DESC", args,
                           request.args.get("page", 1, type=int), 25)
-    return render_template("event_logs.html", events=rows, page=page, event_types=sorted(REASONS), **filters)
-
+    return render_template("event_logs.html", events=rows, page=page)
 
 @bp.get("/events/export.csv")
 @login_required
@@ -72,7 +75,6 @@ def export_csv():
     writer = csv.writer(buf)
     writer.writerow(["id", "time_utc", "type", "title", "severity", "outcome", "user", "ip", "simulated", "detail"])
     for r in rows:
-        # Prefix cells that could be interpreted as spreadsheet formulas.
         detail = r["detail"] or ""
         if detail[:1] in ("=", "+", "-", "@"):
             detail = "'" + detail
@@ -80,7 +82,6 @@ def export_csv():
                          r["username"] or "", r["ip_address"] or "", r["is_simulated"], detail])
     return Response(buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="session-armor-events.csv"'})
-
 
 # -------------------------------------------------------------------- Threat Center
 SIGNALS = [

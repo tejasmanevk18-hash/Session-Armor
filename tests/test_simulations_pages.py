@@ -102,7 +102,7 @@ def test_every_page_renders_for_admin(app, admin, path):
     assert b"Session Armor" in r.data and b"Traceback" not in r.data
 
 
-def test_sidebar_has_five_primary_sections_with_live_routes(admin):
+def test_sidebar_has_primary_links_with_live_routes(admin):
     response = admin.get("/")
     html = response.get_data(as_text=True)
     nav = re.search(r"<nav>(.*?)</nav>", html, re.DOTALL)
@@ -111,8 +111,12 @@ def test_sidebar_has_five_primary_sections_with_live_routes(admin):
     assert links == [
         ("/", "Dashboard"),
         ("/protection", "Protection"),
-        ("/incidents", "Security Alerts"),
         ("/events", "Activity History"),
+        ("/incidents", "Security Alerts"),
+        ("/threats", "Detection Analysis"),
+        ("/profile", "Account Profile"),
+        ("/reports", "Security Reports"),
+        ("/lab", "Attack Simulation Lab"),
         ("/settings", "Settings"),
     ]
     for path, _label in links:
@@ -139,12 +143,10 @@ def test_settings_validation_and_effect(app, admin):
     assert db_row(app, "SELECT value FROM settings WHERE key='nonce_window_seconds'")["value"] == "45"
 
 
-def test_profile_password_change_revokes_other_sessions(app, admin):
-    from conftest import PASSWORD, login, page_csrf
-    other = app.test_client()
-    login(other, "alice")
-    r = admin.post("/profile/password", data={"csrf_token": page_csrf(admin, "/profile"), "current_password": PASSWORD,
-                                              "new_password": "N3w!Passw0rdXYZ", "confirm_password": "N3w!Passw0rdXYZ"})
-    assert r.status_code == 302
-    assert other.get("/api/devices").status_code == 401        # other session was signed out
-    assert admin.get("/api/devices").status_code == 200        # current one stays
+def test_profile_has_no_change_password_feature(admin):
+    response = admin.get("/profile")
+    html = response.get_data(as_text=True)
+    assert "Change password" not in html
+    assert "current_password" not in html
+    assert "new_password" not in html
+    assert admin.post("/profile/password").status_code == 404

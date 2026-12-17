@@ -83,19 +83,18 @@ def mask_session_id(public_id: str | None) -> str:
 
 
 # ------------------------------------------------------------------ validation
-def password_errors(password: str, username: str = "", min_length: int = 10) -> list[str]:
+def password_errors(password: str, username: str = "", min_length: int = 8) -> list[str]:
     errors: list[str] = []
     if len(password) < min_length:
         errors.append(f"Use at least {min_length} characters.")
     if len(password) > 128:
         errors.append("Use at most 128 characters.")
-    classes = sum(
-        bool(re.search(pattern, password)) for pattern in (r"[a-z]", r"[A-Z]", r"\d", r"[^A-Za-z0-9]")
-    )
-    if classes < 3:
-        errors.append("Mix at least three of: lowercase, uppercase, numbers, symbols.")
-    if username and len(username) >= 3 and username.lower() in password.lower():
-        errors.append("Password must not contain your username.")
+    if not re.search(r"[A-Z]", password):
+        errors.append("Include at least one uppercase letter.")
+    if not re.search(r"[a-z]", password):
+        errors.append("Include at least one lowercase letter.")
+    if not re.search(r"\d", password):
+        errors.append("Include at least one number.")
     return errors
 
 

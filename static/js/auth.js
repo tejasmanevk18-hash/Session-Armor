@@ -46,20 +46,19 @@
     const names = ["not started", "weak", "fair", "decent", "strong", "excellent"];
     const update = () => {
       const v = pw.value;
-      const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(v)).length;
-      // The server derives the username from the part of the email before the @.
-      const handle = ((email && email.value.split("@")[0]) || "").toLowerCase();
+      const upper = /[A-Z]/.test(v);
+      const lower = /[a-z]/.test(v);
+      const number = /\d/.test(v);
       const checks = {
-        length: v.length >= 10,
-        mix: classes >= 3,
-        name: !(handle.length >= 3 && v.toLowerCase().includes(handle)),
-        long: v.length >= 12,
+        length: v.length >= 8,
+        upper,
+        lower,
+        number,
       };
       Object.entries(checks).forEach(([k, ok]) => rules[k] && rules[k].classList.toggle("ok", v.length > 0 && ok));
       let level = 0;
       if (v.length) {
-        level = 1 + (checks.length ? 1 : 0) + (checks.mix ? 1 : 0) + (checks.long ? 1 : 0) + (classes === 4 && v.length >= 14 ? 1 : 0);
-        if (!checks.name) level = Math.min(level, 2);
+        level = 1 + [checks.length, checks.upper, checks.lower, checks.number].filter(Boolean).length;
         level = Math.min(level, 5);
       }
       plates.dataset.level = String(level);

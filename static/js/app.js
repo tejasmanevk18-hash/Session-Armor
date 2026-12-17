@@ -242,6 +242,7 @@
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-nav-toggle]")) document.body.classList.toggle("nav-open");
     else if (e.target.closest(".sidebar-backdrop")) document.body.classList.remove("nav-open");
+    else if (window.innerWidth < 992 && e.target.closest(".sidebar .side-link")) document.body.classList.remove("nav-open");
   });
 
   /* Selects that submit their form when changed (inline handlers are blocked by the CSP). */

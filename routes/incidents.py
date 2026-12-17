@@ -29,32 +29,15 @@ def _scoped(incident_id: int):
 @bp.get("/incidents")
 @login_required
 def page():
-    severity = request.args.get("severity", "")
-    status = request.args.get("status", "")
-    q = (request.args.get("q") or "").strip()[:60]
-    include_sim = request.args.get("sim", "1") != "0"
     where, args = ["1=1"], []
     owner = scope_user_id()
     if owner is not None:
         where.append("i.user_id = ?")
         args.append(owner)
-    if severity in ("low", "medium", "high", "critical"):
-        where.append("i.severity = ?")
-        args.append(severity)
-    if status in ("open", "reviewed"):
-        where.append("i.status = ?")
-        args.append(status)
-    if not include_sim:
-        where.append("i.is_simulated = 0")
-    if q:
-        where.append("(i.incident_type LIKE ? ESCAPE '\\' OR i.description LIKE ? ESCAPE '\\' "
-                     "OR s.public_id LIKE ? ESCAPE '\\' OR u.username LIKE ? ESCAPE '\\')")
-        args += [like(q)] * 4
     clause = " AND ".join(where)
     rows, page_info = paginate(f"{_COUNT} WHERE {clause}", f"{_SELECT} WHERE {clause} ORDER BY i.id DESC", args,
                                request.args.get("page", 1, type=int), 15)
-    return render_template("incidents.html", incidents=rows, page=page_info, severity=severity, status=status, q=q,
-                           include_sim=include_sim, admin=is_admin())
+    return render_template("incidents.html", incidents=rows, page=page_info, admin=is_admin())
 
 
 @bp.get("/api/incidents/<int:incident_id>")

@@ -1,12 +1,11 @@
 """Settings and user profile."""
 from flask import Blueprint, current_app, flash, g, redirect, render_template, request, url_for
-from werkzeug.security import check_password_hash, generate_password_hash
 
 from config import SETTINGS_SPEC
 from database import db_all, db_count, db_exec, db_one, get_all_settings, settings_key_column
 from routes.helpers import is_admin, login_required
-from security import detection_engine, session_manager
-from security.security_utils import EMAIL_RE, clean_text, password_errors, ts
+from security import detection_engine
+from security.security_utils import EMAIL_RE, clean_text, ts
 
 bp = Blueprint("account", __name__)
 
@@ -88,32 +87,4 @@ def update_profile():
     else:
         db_exec("UPDATE users SET display_name = ?, email = ? WHERE id = ?", (name, email, g.user["id"]))
         flash("Profile updated.", "success")
-    return redirect(url_for("account.profile"))
-
-
-@bp.post("/profile/password")
-@login_required
-def change_password():
-    current_pw = request.form.get("current_password", "")
-    new_pw = request.form.get("new_password", "")
-    confirm = request.form.get("confirm_password", "")
-    if not check_password_hash(g.user["password_hash"], current_pw):
-        detection_engine.record_security_event("REAUTH_FAILED", user_id=g.user["id"], session_id=g.session["id"],
-                                               detail="Password change refused: current password wrong")
-        flash("Current password is incorrect.", "danger")
-        return redirect(url_for("account.profile"))
-    problems = password_errors(new_pw, g.user["username"], current_app.config["PASSWORD_MIN_LENGTH"])
-    if new_pw != confirm:
-        problems.append("New passwords do not match.")
-    if check_password_hash(g.user["password_hash"], new_pw):
-        problems.append("Choose a password different from the current one.")
-    if problems:
-        flash(" ".join(problems), "danger")
-        return redirect(url_for("account.profile"))
-    db_exec("UPDATE users SET password_hash = ? WHERE id = ?", (generate_password_hash(new_pw), g.user["id"]))
-    revoked = session_manager.revoke_all_for_user(g.user["id"], except_session_id=g.session["id"],
-                                                  by_user_id=g.user["id"], reason="password changed")
-    detection_engine.record_security_event("PASSWORD_CHANGED", user_id=g.user["id"], session_id=g.session["id"],
-                                           detail=f"{revoked} other session(s) revoked", check_burst=False)
-    flash(f"Password changed. {revoked} other session(s) were signed out.", "success")
     return redirect(url_for("account.profile"))

@@ -92,7 +92,7 @@ class Config:
     DISPLAY_UTC_OFFSET_MINUTES = env_int("SA_DISPLAY_UTC_OFFSET_MINUTES", 330)  # IST
 
     # --- Authentication policy --------------------------------------------------
-    PASSWORD_MIN_LENGTH = 10
+    PASSWORD_MIN_LENGTH = 8
     MAX_FAILED_LOGINS = 5
     LOCKOUT_MINUTES = 10
 

@@ -104,6 +104,34 @@ a { text-decoration: none; }
   .page, .topbar { padding-left: 1rem; padding-right: 1rem; }
 }
 
+@media (max-width: 575.98px) {
+  body { overflow-x: hidden; }
+  .topbar { gap: .5rem; padding-top: .65rem; padding-bottom: .65rem; }
+  .topbar h1 { font-size: 1.05rem; }
+  .page { padding: 1rem .75rem 2rem; }
+  .page-toolbar { margin-bottom: .85rem; }
+  .page-intro { font-size: .88rem; }
+  .panel-body { padding: .9rem; }
+  .panel-head { padding: .8rem .9rem; }
+  .table-wrap { max-width: calc(100vw - 1.5rem); -webkit-overflow-scrolling: touch; }
+  .sa-table { min-width: 760px; }
+  .topbar .pc-chip { display: none; }
+  .user-chip { padding-right: .3rem !important; }
+  .modal-dialog { margin: .5rem; }
+  .offcanvas { width: 100vw !important; }
+  .toast-stack { left: .75rem; right: .75rem; bottom: .75rem; }
+  .sa-toast { max-width: none; }
+  .btn { min-height: 40px; }
+  .btn-sm { min-height: 36px; }
+  .dropdown-menu { max-width: calc(100vw - 1rem); }
+  .chart-box, .chart-box.sm { height: 220px; }
+}
+
+@media (min-width: 576px) and (max-width: 991.98px) {
+  .page { padding-left: 1.25rem; padding-right: 1.25rem; }
+  .table-wrap { max-width: 100%; }
+}
+
 /* ----------------------------------------------------------------- surfaces */
 .panel { background: var(--sa-card); border: 1px solid var(--sa-line); border-radius: var(--sa-radius); box-shadow: 0 5px 16px -12px rgba(24, 42, 64, .35); transition: border-color .2s; }
 .panel:hover { border-color: var(--sa-line-strong); }

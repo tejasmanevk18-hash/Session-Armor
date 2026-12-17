@@ -27,7 +27,7 @@
   </div>
   <div class="col-lg-8">
     <div class="row g-3">
-      <div class="col-md-6">
+      <div class="col-12">
         <form class="panel h-100" method="post" action="{{ url_for('account.update_profile') }}" novalidate>
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="panel-head"><h2>Account details</h2></div>
@@ -36,19 +36,6 @@
             <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" value="{{ current_user['email'] }}" maxlength="254" required></div>
             <div class="mb-3"><label class="form-label" for="username">Username</label><input class="form-control" id="username" value="{{ current_user['username'] }}" disabled></div>
             <button class="btn btn-sa" type="submit">Save changes</button>
-          </div>
-        </form>
-      </div>
-      <div class="col-md-6">
-        <form class="panel h-100" method="post" action="{{ url_for('account.change_password') }}" novalidate>
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <div class="panel-head"><h2>Change password</h2></div>
-          <div class="panel-body">
-            <div class="mb-3"><label class="form-label" for="current_password">Current password</label><div class="input-group"><input class="form-control" id="current_password" name="current_password" type="password" autocomplete="current-password" required><button class="btn btn-ghost" type="button" data-toggle-password="current_password" aria-controls="current_password" aria-pressed="false" aria-label="Show password"><i class="bi bi-eye"></i></button></div></div>
-            <div class="mb-3"><label class="form-label" for="new_password">New password</label><div class="input-group"><input class="form-control" id="new_password" name="new_password" type="password" autocomplete="new-password" required><button class="btn btn-ghost" type="button" data-toggle-password="new_password" aria-controls="new_password" aria-pressed="false" aria-label="Show password"><i class="bi bi-eye"></i></button></div></div>
-            <div class="mb-3"><label class="form-label" for="confirm_password">Confirm new password</label><div class="input-group"><input class="form-control" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required><button class="btn btn-ghost" type="button" data-toggle-password="confirm_password" aria-controls="confirm_password" aria-pressed="false" aria-label="Show password"><i class="bi bi-eye"></i></button></div></div>
-            <p class="secure-note">Changing your password signs out all your other sessions.</p>
-            <button class="btn btn-sa" type="submit">Change password</button>
           </div>
         </form>
       </div>

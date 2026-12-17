@@ -24,8 +24,12 @@ CSRF_EXEMPT_PREFIXES = ("/api/secure/", "/api/ext/")
 NAV = [
     ("dashboard.index", "Dashboard", "bi-grid-1x2"),
     ("protection.page", "Protection", "bi-shield-check"),
-    ("incidents.page", "Security Alerts", "bi-exclamation-shield"),
     ("events.logs", "Activity History", "bi-clock-history"),
+    ("incidents.page", "Security Alerts", "bi-exclamation-shield"),
+    ("events.threats", "Detection Analysis", "bi-activity"),
+    ("account.profile", "Account Profile", "bi-person-circle"),
+    ("reports.page", "Security Reports", "bi-file-earmark-text"),
+    ("simulations.lab", "Attack Simulation Lab", "bi-bug"),
     ("account.settings", "Settings", "bi-sliders"),
 ]
 

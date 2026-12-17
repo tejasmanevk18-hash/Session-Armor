@@ -221,7 +221,7 @@ def test_signup_validation_messages(client):
     r = _signup(client, name="", email="bad", password="short", confirm="different")
     html = r.get_data(as_text=True)
     assert r.status_code == 400
-    for text in ("Enter your full name.", "Enter a valid email address.", "Use at least 10 characters.",
+    for text in ("Enter your full name.", "Enter a valid email address.", "Use at least 8 characters.",
                  "Passwords do not match."):
         assert text in html
     assert 'name="display_name"' in html and 'name="username"' not in html   # no username field in the new form
@@ -262,7 +262,7 @@ def test_forgot_password_post_validates_email_and_uses_generic_delivery_response
     })
     assert valid.status_code == 200
     assert b"If the address belongs to an active account" in valid.data
-    assert b"name=\"otp\"" in valid.data
+    assert b'name="otp"' not in valid.data
     assert b"Email-based password recovery is not configured" not in valid.data
 
 

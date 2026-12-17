@@ -4,12 +4,7 @@
 
 {% block content %}
 <div class="page-toolbar">
-  <p class="page-intro mb-0">Manage security policy and open related account and analysis tools.</p>
-  <div class="section-tools" aria-label="Related settings pages">
-    <a class="btn btn-ghost btn-sm" href="{{ url_for('account.profile') }}"><i class="bi bi-person-circle me-1"></i>Account profile</a>
-    <a class="btn btn-ghost btn-sm" href="{{ url_for('reports.page') }}"><i class="bi bi-file-earmark-text me-1"></i>Security reports</a>
-    <a class="btn btn-ghost btn-sm" href="{{ url_for('simulations.lab') }}"><i class="bi bi-bug me-1"></i>Attack Simulation Lab</a>
-  </div>
+  <p class="page-intro mb-0">Manage application security policy and session settings.</p>
 </div>
 {% if not admin %}<div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>System-wide policies are view-only for this account.</div>{% endif %}
 <div class="row g-3">
