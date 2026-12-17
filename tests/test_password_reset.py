@@ -56,6 +56,8 @@ def test_forgot_password_email_is_generic_for_known_and_unknown_accounts(app, cl
     assert known.status_code == unknown.status_code == 200
     assert b"If the address belongs to an active account" in known.data
     assert b"If the address belongs to an active account" in unknown.data
+    assert b'name="action" value="verify"' in known.data
+    assert b'name="action" value="verify"' not in unknown.data
     assert sent[0][0] == "alice@example.com"
     assert re.fullmatch(r"\d{6}", sent[0][1])
     assert len(sent) == 1
@@ -212,6 +214,7 @@ def test_brevo_failure_is_not_reported_as_sent_and_secrets_are_not_logged(app, c
     assert response.status_code == 200
     assert b"This page does not confirm delivery" in text
     assert b"Email sent" not in text
+    assert b'name="action" value="verify"' not in text
     row = db_row(app, "SELECT otp_hash, used_at FROM password_reset_requests WHERE user_id IS NOT NULL")
     assert row["otp_hash"] is None and row["used_at"]
     assert "OTP body must not be logged" not in caplog.text

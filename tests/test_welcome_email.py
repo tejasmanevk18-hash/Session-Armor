@@ -69,6 +69,19 @@ def test_brevo_welcome_email_failure_does_not_fail_registration(app, client, mon
     assert PASSWORD not in caplog.text
 
 
+def test_welcome_email_missing_brevo_configuration_is_reported(app, caplog):
+    app.config.update(BREVO_API_KEY="", BREVO_SENDER_EMAIL="", BREVO_SENDER_NAME="")
+    with app.app_context():
+        assert not email_service.send_welcome_email(
+            "alice@example.com",
+            "Alice",
+            "https://app.example.com/",
+            "https://app.example.com/static/images/logo.svg",
+        )
+    assert "Brevo sender configuration is incomplete" in caplog.text
+    assert "test-api-key" not in caplog.text
+
+
 def test_welcome_email_payload_has_inline_design_and_dashboard_url(app, monkeypatch):
     class Accepted:
         status = 201

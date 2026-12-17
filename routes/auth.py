@@ -242,15 +242,26 @@ def forgot_password():
                                    error="Enter a valid email address.", errors=[]), 400
         request_id, otp, recipient = _start_password_reset(email)
         if otp and recipient:
-            if not email_service.send_password_reset_otp(recipient, otp):
+            if email_service.send_password_reset_otp(recipient, otp):
+                pass
+            else:
                 db_exec(
                     """UPDATE password_reset_requests SET otp_hash=NULL, used_at=?
                        WHERE request_hash=? AND used_at IS NULL""",
                     (ts(), _reset_hash("request", request_id)),
                 )
-        return render_template("forgot.html", stage="otp" if request_id else "request",
-                               request_id=request_id or "", grant="", message=RESET_GENERIC_MESSAGE,
-                               error=None, errors=[]), 200
+                request_id = ""
+        else:
+            request_id = ""
+        return render_template(
+            "forgot.html",
+            stage="otp" if request_id else "request",
+            request_id=request_id or "",
+            grant="",
+            message=RESET_GENERIC_MESSAGE,
+            error=None,
+            errors=[],
+        ), 200
 
     request_id = request.form.get("request_id", "")
     if len(request_id) > 100:
@@ -420,12 +431,14 @@ def register():
                 "Welcome email not sent: configure SA_PUBLIC_URL as the public HTTPS application URL.")
         else:
             try:
-                email_service.send_welcome_email(
+                welcome_sent = email_service.send_welcome_email(
                     values["email"],
                     values["display_name"],
                     public_base_url + url_for("dashboard.index"),
                     public_base_url + url_for("static", filename="images/logo.svg"),
                 )
+                if not welcome_sent:
+                    current_app.logger.error("Welcome email was not accepted by Brevo.")
             except Exception as error:
                 current_app.logger.error("Welcome email attempt failed (%s); registration remains successful.",
                                          type(error).__name__)
