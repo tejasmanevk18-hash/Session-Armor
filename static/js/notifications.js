@@ -36,7 +36,7 @@ async function updateInstallation(fid, method = "POST") {
 function showForegroundNotification(data) {
   const url = typeof data.url === "string" && data.url.startsWith("/") && !data.url.startsWith("//")
     ? data.url : "/dashboard";
-  registration.showNotification(data.title || "Session Armor", {
+  registration.showNotification(data.title || "SessionArmor", {
     body: data.body || "A security event occurred.",
     icon: "/static/images/logo-512.png",
     badge: "/static/images/favicon-32.png",

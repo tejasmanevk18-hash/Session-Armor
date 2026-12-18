@@ -51,7 +51,7 @@ def test_brevo_welcome_email_failure_does_not_fail_registration(app, client, mon
         TESTING=False,
         BREVO_API_KEY="test-api-key",
         BREVO_SENDER_EMAIL="security@example.com",
-        BREVO_SENDER_NAME="Session Armor",
+        BREVO_SENDER_NAME="SessionArmor - Session Hijacking Defense System",
         SA_PUBLIC_URL="https://app.example.com",
     )
 
@@ -102,7 +102,7 @@ def test_welcome_email_payload_has_inline_design_and_dashboard_url(app, monkeypa
     app.config.update(
         BREVO_API_KEY="test-api-key",
         BREVO_SENDER_EMAIL="security@example.com",
-        BREVO_SENDER_NAME="Session Armor",
+        BREVO_SENDER_NAME="SessionArmor - Session Hijacking Defense System",
         SA_PUBLIC_URL="https://session-armor.example.com",
     )
 
@@ -113,17 +113,16 @@ def test_welcome_email_payload_has_inline_design_and_dashboard_url(app, monkeypa
             "alice@example.com", "Avery & Co", dashboard_url, logo_url)
 
     payload = json.loads(captured["request"].data)
-    assert payload["subject"] == "Welcome to Session Armor!"
+    assert payload["subject"] == "Welcome to SessionArmor - Session Hijacking Defense System!"
     assert payload["to"] == [{"email": "alice@example.com"}]
     assert 'href="https://session-armor.example.com/"' in payload["htmlContent"]
     assert 'src="https://session-armor.example.com/static/images/logo.svg"' in payload["htmlContent"]
     assert "Avery &amp; Co" in payload["htmlContent"]
     assert "Session Hijacking Defense System" in payload["htmlContent"]
-    assert "Welcome to Session Armor!" in payload["htmlContent"]
+    assert "Welcome to SessionArmor - Session Hijacking Defense System!" in payload["htmlContent"]
     assert "Your account has been successfully created. You are now part of our community for a safer and more secure online experience." in payload["htmlContent"]
     assert "Your account is active and ready to use." in payload["htmlContent"]
     assert "Go to Dashboard" in payload["htmlContent"]
-    assert "Stay Safe. Stay Secure." in payload["htmlContent"]
     assert "style=" in payload["htmlContent"]
     assert 'width="52" height="52"' in payload["htmlContent"]
     logo_path = Path(app.static_folder, "images", "logo.svg")

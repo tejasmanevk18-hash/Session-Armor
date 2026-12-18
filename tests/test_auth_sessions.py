@@ -292,7 +292,7 @@ def test_logo_and_favicon_are_on_every_page(app, admin):
     for path in ("/", "/sessions", "/history", "/devices", "/lab", "/threats", "/incidents", "/events",
                  "/reports", "/settings", "/profile"):
         html = admin.get(path).get_data(as_text=True)
-        assert "images/logo.svg" in html and "images/favicon.svg" in html and "Session Armor" in html, path
+        assert "images/logo.svg" in html and "images/favicon.svg" in html and "SessionArmor - Session Hijacking Defense System" in html, path
     anon = app.test_client()
     for path in ("/login", "/register", "/forgot-password", "/nope"):
         html = anon.get(path).get_data(as_text=True)

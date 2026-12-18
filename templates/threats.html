@@ -62,7 +62,7 @@
         <thead><tr><th>IP address</th><th class="num">Blocked</th><th>Last seen</th></tr></thead>
         <tbody>{% for s in sources %}<tr><td class="mono">{{ s.ip_address }}{% if s.sim_n == s.n %} <span class="badge-sa b-sim">Simulated</span>{% endif %}</td><td class="num">{{ s.n }}</td><td>{{ s.last_seen|dt('%d %b, %H:%M') }}</td></tr>{% endfor %}</tbody>
       </table></div>
-      <p class="secure-note px-3 pb-3 mb-0">Addresses are shown for context only. They can be shared, spoofed or change legitimately, so Session Armor never uses them as proof of identity.</p>
+      <p class="secure-note px-3 pb-3 mb-0">Addresses are shown for context only. They can be shared, spoofed or change legitimately, so SessionArmor never uses them as proof of identity.</p>
       {% else %}{{ empty('bi-globe2', 'No blocked requests', 'Sources appear after the server rejects a request.') }}{% endif %}
     </div>
   </div>

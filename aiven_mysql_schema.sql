@@ -1,0 +1,340 @@
+-- Session Armor MySQL 8 schema
+-- This file only creates missing tables; it does not drop or alter existing tables.
+
+CREATE TABLE IF NOT EXISTS users (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    username VARCHAR(32) NOT NULL,
+    email VARCHAR(254) NOT NULL,
+    display_name VARCHAR(255) NOT NULL DEFAULT '',
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(16) NOT NULL DEFAULT 'user',
+    is_active TINYINT NOT NULL DEFAULT 1,
+    failed_logins BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    locked_until VARCHAR(19) NULL,
+    created_at VARCHAR(19) NOT NULL,
+    last_login_at VARCHAR(19) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_users_username (username),
+    UNIQUE KEY uq_users_email (email),
+    CONSTRAINT chk_users_username_length CHECK (CHAR_LENGTH(username) BETWEEN 3 AND 32),
+    CONSTRAINT chk_users_role CHECK (role IN ('admin', 'user')),
+    CONSTRAINT chk_users_is_active CHECK (is_active IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS devices (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    device_uid VARCHAR(128) NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    browser VARCHAR(255) NOT NULL DEFAULT 'Unknown',
+    public_key TEXT NOT NULL,
+    key_fingerprint VARCHAR(255) NOT NULL,
+    verification_status VARCHAR(16) NOT NULL DEFAULT 'unverified',
+    trust_status VARCHAR(16) NOT NULL DEFAULT 'untrusted',
+    failed_attempts BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    registered_at VARCHAR(19) NOT NULL,
+    last_verified_at VARCHAR(19) NULL,
+    last_active_at VARCHAR(19) NULL,
+    is_test TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_devices_uid (device_uid),
+    UNIQUE KEY uq_devices_fingerprint (key_fingerprint),
+    KEY idx_devices_user (user_id),
+    CONSTRAINT fk_devices_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT chk_devices_verification CHECK (verification_status IN ('unverified', 'verified', 'failed')),
+    CONSTRAINT chk_devices_trust CHECK (trust_status IN ('untrusted', 'trusted', 'revoked')),
+    CONSTRAINT chk_devices_is_test CHECK (is_test IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS sessions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    public_id VARCHAR(128) NOT NULL,
+    secret_hash VARCHAR(255) NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    device_id BIGINT UNSIGNED NULL,
+    csrf_token VARCHAR(255) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'active',
+    created_at VARCHAR(19) NOT NULL,
+    last_activity VARCHAR(19) NOT NULL,
+    expires_at VARCHAR(19) NOT NULL,
+    revoked_at VARCHAR(19) NULL,
+    revoked_reason TEXT NULL,
+    revoked_by BIGINT UNSIGNED NULL,
+    ip_address VARCHAR(45) NULL,
+    user_agent TEXT NULL,
+    last_ip VARCHAR(45) NULL,
+    last_user_agent TEXT NULL,
+    is_test TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_sessions_public_id (public_id),
+    KEY idx_sessions_user_status (user_id, status),
+    KEY idx_sessions_expires (expires_at),
+    KEY idx_sessions_device (device_id),
+    KEY idx_sessions_revoked_by (revoked_by),
+    CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_sessions_device FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE SET NULL,
+    CONSTRAINT fk_sessions_revoked_by FOREIGN KEY (revoked_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_sessions_status CHECK (status IN ('active', 'revoked', 'expired')),
+    CONSTRAINT chk_sessions_is_test CHECK (is_test IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS verification_challenges (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    challenge_id VARCHAR(128) NOT NULL,
+    challenge VARCHAR(255) NOT NULL,
+    device_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    session_id BIGINT UNSIGNED NOT NULL,
+    created_at VARCHAR(19) NOT NULL,
+    expires_at VARCHAR(19) NOT NULL,
+    used_at VARCHAR(19) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_challenges_challenge_id (challenge_id),
+    KEY idx_challenges_expires (expires_at),
+    KEY idx_challenges_device (device_id),
+    KEY idx_challenges_user (user_id),
+    CONSTRAINT fk_challenges_device FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE CASCADE,
+    CONSTRAINT fk_challenges_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_challenges_session FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS used_nonces (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nonce VARCHAR(128) NOT NULL,
+    session_id BIGINT UNSIGNED NULL,
+    device_id BIGINT UNSIGNED NULL,
+    request_timestamp BIGINT UNSIGNED NOT NULL,
+    seen_at VARCHAR(19) NOT NULL,
+    expires_at VARCHAR(19) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_nonces_nonce (nonce),
+    KEY idx_nonces_expires (expires_at),
+    KEY idx_nonces_session (session_id),
+    KEY idx_nonces_device (device_id),
+    CONSTRAINT fk_nonces_session FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE SET NULL,
+    CONSTRAINT fk_nonces_device FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS security_events (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    event_type VARCHAR(128) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    severity VARCHAR(16) NOT NULL,
+    outcome VARCHAR(16) NOT NULL,
+    user_id BIGINT UNSIGNED NULL,
+    session_id BIGINT UNSIGNED NULL,
+    device_id BIGINT UNSIGNED NULL,
+    ip_address VARCHAR(45) NULL,
+    user_agent TEXT NULL,
+    detail TEXT NULL,
+    is_simulated TINYINT NOT NULL DEFAULT 0,
+    created_at VARCHAR(19) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_events_created (created_at),
+    KEY idx_events_session (session_id),
+    KEY idx_events_type (event_type),
+    KEY idx_events_user (user_id),
+    KEY idx_events_device (device_id),
+    CONSTRAINT fk_events_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_events_session FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE SET NULL,
+    CONSTRAINT fk_events_device FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE SET NULL,
+    CONSTRAINT chk_events_severity CHECK (severity IN ('info', 'low', 'medium', 'high', 'critical')),
+    CONSTRAINT chk_events_outcome CHECK (outcome IN ('blocked', 'allowed', 'info')),
+    CONSTRAINT chk_events_is_simulated CHECK (is_simulated IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS incidents (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    incident_type VARCHAR(128) NOT NULL,
+    severity VARCHAR(16) NOT NULL,
+    description TEXT NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'open',
+    user_id BIGINT UNSIGNED NULL,
+    session_id BIGINT UNSIGNED NULL,
+    event_id BIGINT UNSIGNED NULL,
+    occurrences BIGINT UNSIGNED NOT NULL DEFAULT 1,
+    is_simulated TINYINT NOT NULL DEFAULT 0,
+    created_at VARCHAR(19) NOT NULL,
+    last_seen_at VARCHAR(19) NOT NULL,
+    reviewed_at VARCHAR(19) NULL,
+    reviewed_by BIGINT UNSIGNED NULL,
+    PRIMARY KEY (id),
+    KEY idx_incidents_status (status),
+    KEY idx_incidents_created (created_at),
+    KEY idx_incidents_user (user_id),
+    KEY idx_incidents_session (session_id),
+    KEY idx_incidents_event (event_id),
+    KEY idx_incidents_reviewed_by (reviewed_by),
+    CONSTRAINT fk_incidents_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_incidents_session FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE SET NULL,
+    CONSTRAINT fk_incidents_event FOREIGN KEY (event_id) REFERENCES security_events(id) ON DELETE SET NULL,
+    CONSTRAINT fk_incidents_reviewed_by FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_incidents_severity CHECK (severity IN ('low', 'medium', 'high', 'critical')),
+    CONSTRAINT chk_incidents_status CHECK (status IN ('open', 'reviewed')),
+    CONSTRAINT chk_incidents_is_simulated CHECK (is_simulated IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS simulation_results (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NULL,
+    sim_key VARCHAR(128) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    attack_status VARCHAR(255) NOT NULL,
+    detection_result VARCHAR(255) NOT NULL,
+    prevention_result VARCHAR(255) NOT NULL,
+    outcome_label VARCHAR(255) NOT NULL,
+    test_passed TINYINT NOT NULL,
+    explanation TEXT NOT NULL,
+    steps_json LONGTEXT NOT NULL,
+    duration_ms BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at VARCHAR(19) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_sim_results_user (user_id),
+    CONSTRAINT fk_sim_results_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_sim_results_test_passed CHECK (test_passed IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS login_activity (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NULL,
+    username VARCHAR(32) NOT NULL,
+    success TINYINT NOT NULL,
+    reason VARCHAR(255) NULL,
+    ip_address VARCHAR(45) NULL,
+    user_agent TEXT NULL,
+    created_at VARCHAR(19) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_login_created (created_at),
+    KEY idx_login_user (user_id),
+    CONSTRAINT fk_login_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT chk_login_success CHECK (success IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS settings (
+    `key` VARCHAR(128) NOT NULL,
+    value TEXT NOT NULL,
+    updated_at VARCHAR(19) NOT NULL,
+    updated_by BIGINT UNSIGNED NULL,
+    PRIMARY KEY (`key`),
+    KEY idx_settings_updated_by (updated_by),
+    CONSTRAINT fk_settings_updated_by FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS protection_sessions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NOT NULL,
+    device_id BIGINT UNSIGNED NULL,
+    session_id BIGINT UNSIGNED NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'connected',
+    connected_at VARCHAR(19) NOT NULL,
+    last_heartbeat_at VARCHAR(19) NOT NULL,
+    heartbeat_count BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    disconnected_at VARCHAR(19) NULL,
+    disconnect_reason TEXT NULL,
+    PRIMARY KEY (id),
+    KEY idx_prot_user_status (user_id, status),
+    KEY idx_prot_device (device_id),
+    KEY idx_prot_session (session_id),
+    CONSTRAINT fk_prot_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_prot_device FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE SET NULL,
+    CONSTRAINT fk_prot_session FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE SET NULL,
+    CONSTRAINT chk_prot_status CHECK (status IN ('connected', 'disconnected'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS extension_pairings (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NOT NULL,
+    code_hash VARCHAR(255) NOT NULL,
+    created_at VARCHAR(19) NOT NULL,
+    expires_at VARCHAR(19) NOT NULL,
+    used_at VARCHAR(19) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_pairings_code_hash (code_hash),
+    KEY idx_pairings_expires (expires_at),
+    KEY idx_pairings_user (user_id),
+    CONSTRAINT fk_pairings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS extension_clients (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    client_uid VARCHAR(128) NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    device_id BIGINT UNSIGNED NULL,
+    name VARCHAR(255) NOT NULL,
+    browser VARCHAR(255) NOT NULL DEFAULT 'Chrome',
+    version VARCHAR(255) NOT NULL DEFAULT '',
+    token_hash VARCHAR(255) NOT NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'active',
+    enabled TINYINT NOT NULL DEFAULT 1,
+    pages_checked BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at VARCHAR(19) NOT NULL,
+    last_seen_at VARCHAR(19) NULL,
+    revoked_at VARCHAR(19) NULL,
+    paired_ip VARCHAR(45) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_ext_clients_uid (client_uid),
+    UNIQUE KEY uq_ext_clients_token (token_hash),
+    KEY idx_extclients_user (user_id, status),
+    KEY idx_extclients_device (device_id),
+    CONSTRAINT fk_extclients_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_extclients_device FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE SET NULL,
+    CONSTRAINT chk_extclients_status CHECK (status IN ('active', 'revoked')),
+    CONSTRAINT chk_extclients_enabled CHECK (enabled IN (0, 1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS web_threat_reports (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NOT NULL,
+    client_id BIGINT UNSIGNED NULL,
+    host VARCHAR(255) NOT NULL,
+    scheme VARCHAR(16) NOT NULL,
+    level VARCHAR(16) NOT NULL,
+    score INTEGER NOT NULL,
+    reasons TEXT NOT NULL,
+    occurrences BIGINT UNSIGNED NOT NULL DEFAULT 1,
+    created_at VARCHAR(19) NOT NULL,
+    last_seen_at VARCHAR(19) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_webthreats_user_time (user_id, last_seen_at),
+    KEY idx_webthreats_client (client_id),
+    CONSTRAINT fk_webthreats_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_webthreats_client FOREIGN KEY (client_id) REFERENCES extension_clients(id) ON DELETE SET NULL,
+    CONSTRAINT chk_webthreats_level CHECK (level IN ('suspicious', 'dangerous'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS fcm_installations (
+    fid VARCHAR(128) NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    session_id BIGINT UNSIGNED NULL,
+    created_at VARCHAR(19) NOT NULL,
+    updated_at VARCHAR(19) NOT NULL,
+    PRIMARY KEY (fid),
+    KEY idx_fcm_installations_user (user_id),
+    KEY idx_fcm_installations_session (session_id),
+    CONSTRAINT chk_fcm_fid_length CHECK (CHAR_LENGTH(fid) BETWEEN 10 AND 128),
+    CONSTRAINT fk_fcm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_fcm_session FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    request_hash VARCHAR(255) NOT NULL,
+    user_id BIGINT UNSIGNED NULL,
+    email_hash VARCHAR(255) NOT NULL,
+    ip_hash VARCHAR(255) NOT NULL,
+    otp_hash VARCHAR(255) NULL,
+    attempts BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at VARCHAR(19) NOT NULL,
+    expires_at VARCHAR(19) NOT NULL,
+    verified_at VARCHAR(19) NULL,
+    reset_grant_hash VARCHAR(255) NULL,
+    grant_expires_at VARCHAR(19) NULL,
+    used_at VARCHAR(19) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_password_reset_request_hash (request_hash),
+    KEY idx_password_reset_email_time (email_hash, created_at),
+    KEY idx_password_reset_ip_time (ip_hash, created_at),
+    KEY idx_password_reset_user (user_id),
+    CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+ 

@@ -62,8 +62,8 @@ def send_password_reset_otp(recipient: str, otp: str) -> bool:
     return _send_transactional_email(
         "password reset",
         recipient,
-        "Your Session Armor password reset code",
-        f"Your Session Armor password reset code is {otp}.\n\n"
+        "SessionArmor - Session Hijacking Defense System password reset code",
+        f"Your SessionArmor - Session Hijacking Defense System password reset code is {otp}.\n\n"
         "This code expires in 5 minutes and can only be used once. "
         "If you did not request a password reset, you can ignore this email.",
     )
@@ -82,14 +82,13 @@ def _welcome_email_html(display_name: str, dashboard_url: str, logo_url: str) ->
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
              style="width:100%;max-width:600px;border-collapse:collapse;background-color:#ffffff;border:1px solid #e2eaf5;">
         <tr><td align="center" style="padding:32px 28px 20px;">
-          <img src="{safe_logo_url}" width="52" height="52" alt="Session Armor"
+          <img src="{safe_logo_url}" width="52" height="52" alt="SessionArmor"
                style="display:block;width:52px;height:52px;border:0;margin:0 auto 10px;">
-          <div style="font-size:20px;font-weight:700;line-height:28px;color:#123b73;">Session Armor</div>
-          <div style="font-size:13px;line-height:20px;color:#61738d;">Session Hijacking Defense System</div>
+          <div style="font-size:20px;font-weight:700;line-height:28px;color:#123b73;">SessionArmor - Session Hijacking Defense System</div>
         </td></tr>
         <tr><td style="padding:8px 32px 32px;font-size:15px;line-height:24px;">
           <p style="margin:0 0 16px;">Hi {name},</p>
-          <h1 style="margin:0 0 16px;font-size:25px;line-height:32px;color:#123b73;">Welcome to Session Armor!</h1>
+          <h1 style="margin:0 0 16px;font-size:25px;line-height:32px;color:#123b73;">Welcome to SessionArmor - Session Hijacking Defense System!</h1>
           <p style="margin:0 0 20px;">Your account has been successfully created. You are now part of our community for a safer and more secure online experience.</p>
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
                  style="border-collapse:collapse;margin:0 0 24px;">
@@ -104,7 +103,7 @@ def _welcome_email_html(display_name: str, dashboard_url: str, logo_url: str) ->
               </a>
             </td></tr>
           </table>
-          <p style="margin:0;">Regards,<br>Session Armor<br>Stay Safe. Stay Secure.</p>
+          <p style="margin:0;">Regards,<br>SessionArmor - Session Hijacking Defense System</p>
         </td></tr>
       </table>
     </td></tr>
@@ -116,19 +115,19 @@ def _welcome_email_html(display_name: str, dashboard_url: str, logo_url: str) ->
 def send_welcome_email(recipient: str, display_name: str, dashboard_url: str, logo_url: str) -> bool:
     """Send a branded welcome email; return True only when Brevo accepts it."""
     text_content = (
-        f"Session Armor\nSession Hijacking Defense System\n\n"
+        f"SessionArmor - Session Hijacking Defense System\n\n"
         f"Hi {display_name},\n\n"
-        "Welcome to Session Armor!\n\n"
+        "Welcome to SessionArmor - Session Hijacking Defense System!\n\n"
         "Your account has been successfully created. You are now part of our community for a safer and more "
         "secure online experience.\n\n"
         "Your account is active and ready to use.\n\n"
         f"Go to Dashboard: {dashboard_url}\n\n"
-        "Regards,\nSession Armor\nStay Safe. Stay Secure."
+        "Regards,\nSessionArmor - Session Hijacking Defense System"
     )
     return _send_transactional_email(
         "welcome",
         recipient,
-        "Welcome to Session Armor!",
+        "Welcome to SessionArmor - Session Hijacking Defense System!",
         text_content,
         _welcome_email_html(display_name, dashboard_url, logo_url),
     )

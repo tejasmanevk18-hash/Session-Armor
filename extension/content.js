@@ -32,7 +32,7 @@
         !["SA_GET_DEVICE_STATE", "SA_SIGN_CHALLENGE", "SA_SIGN_REQUEST"].includes(request.type)) return;
     let response;
     try { response = await chrome.runtime.sendMessage(request); }
-    catch (_) { response = { ok: false, message: "Session Armor extension is unavailable." }; }
+    catch (_) { response = { ok: false, message: "SessionArmor extension is unavailable." }; }
     window.postMessage({ source: "session-armor-extension", type: "SA_EXTENSION_RESPONSE",
       request_id: request.request_id, response }, location.origin);
   });
@@ -78,7 +78,7 @@
     const icon = document.createElement("div"); icon.className = "i"; icon.textContent = danger ? "⛔" : "⚠️";
     const body = document.createElement("div"); body.className = "c";
     const title = document.createElement("div"); title.className = "t";
-    title.textContent = `Session Armor: ${danger ? "dangerous" : "suspicious"} website (${host})`;
+    title.textContent = `SessionArmor: ${danger ? "dangerous" : "suspicious"} website (${host})`;
     const sub = document.createElement("div"); sub.className = "s";
     sub.textContent = "Heuristic warning. It is not proof of an attack, and a missing warning is not proof a site is safe. Do not enter passwords unless you are sure of the address.";
     const list = document.createElement("ul"); (verdict.texts || []).forEach((t) => { const li = document.createElement("li"); li.textContent = t; list.appendChild(li); });

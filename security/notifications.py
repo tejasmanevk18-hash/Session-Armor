@@ -31,8 +31,8 @@ _HIJACK_CODES = {
     "SUSPICIOUS_BURST",
 }
 _FIXED_MESSAGES = {
-    "USER_REGISTERED": ("Registration Successful", "Your Session Armor account was created.", "/login"),
-    "LOGIN_SUCCESS": ("Login Successful", "A sign-in to your Session Armor account succeeded.", "/dashboard"),
+    "USER_REGISTERED": ("Registration Successful", "Your SessionArmor account was created.", "/login"),
+    "LOGIN_SUCCESS": ("Login Successful", "A sign-in to your SessionArmor account succeeded.", "/dashboard"),
     "NEW_DEVICE_LOGIN": (
         "New Device Login",
         "A sign-in came from a browser context not seen before. Review your active sessions.",
@@ -43,7 +43,7 @@ _FIXED_MESSAGES = {
         "Repeated failed sign-ins triggered the account lockout.",
         "/events",
     ),
-    "LOGOUT": ("Logout Successful", "A Session Armor session was signed out.", "/dashboard"),
+    "LOGOUT": ("Logout Successful", "A SessionArmor session was signed out.", "/dashboard"),
     "PROTECTION_CONNECTED": ("Protection Started", "Device protection is now active.", "/protection"),
     "PROTECTION_DISCONNECTED": ("Protection Stopped", "Device protection has stopped.", "/protection"),
     "PROTECTION_LOST": (
@@ -83,14 +83,14 @@ def _notification(code: str, outcome: str):
         return title, body, path
     if code in _HIJACK_CODES:
         return (
-            "Session Armor – Security Alert",
+            "SessionArmor – Security Alert",
             "Possible Session Hijacking Attempt Detected! Suspicious session activity was detected on another browser.",
             "/events",
         )
     if outcome == "blocked":
         return (
             "Threat Successfully Blocked",
-            "Session Armor blocked a suspicious request to protect your account.",
+            "SessionArmor blocked a suspicious request to protect your account.",
             "/events",
         )
     return None

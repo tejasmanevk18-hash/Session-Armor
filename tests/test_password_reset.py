@@ -38,7 +38,7 @@ def request_values(html):
 
 def set_brevo_config(app):
     app.config.update(BREVO_API_KEY="test-api-key", BREVO_SENDER_EMAIL="security@example.com",
-                      BREVO_SENDER_NAME="Session Armor")
+                      BREVO_SENDER_NAME="SessionArmor - Session Hijacking Defense System")
 
 
 def test_forgot_password_email_is_generic_for_known_and_unknown_accounts(app, client, monkeypatch):
@@ -197,7 +197,7 @@ def test_brevo_sender_uses_official_api_and_only_acceptance_counts_as_success(ap
     assert request.get_method() == "POST"
     assert request.get_header("Api-key") == "test-api-key"
     assert payload["to"] == [{"email": "person@example.com"}]
-    assert payload["sender"] == {"name": "Session Armor", "email": "security@example.com"}
+    assert payload["sender"] == {"name": "SessionArmor - Session Hijacking Defense System", "email": "security@example.com"}
     assert "042681" in payload["textContent"]
 
 

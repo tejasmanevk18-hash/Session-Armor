@@ -99,7 +99,7 @@ def test_every_page_renders_for_admin(app, admin, path):
     api(admin, "post", "/api/simulations/run-all") if path in ("/", "/incidents", "/events") else None
     r = admin.get(path)
     assert r.status_code == 200, path
-    assert b"Session Armor" in r.data and b"Traceback" not in r.data
+    assert b"SessionArmor - Session Hijacking Defense System" in r.data and b"Traceback" not in r.data
 
 
 def test_sidebar_has_primary_links_with_live_routes(admin):
@@ -126,7 +126,7 @@ def test_sidebar_has_primary_links_with_live_routes(admin):
 def test_login_and_register_pages_render(client):
     for path in ("/login", "/register"):
         r = client.get(path)
-        assert r.status_code == 200 and b"Session Armor" in r.data
+        assert r.status_code == 200 and b"SessionArmor - Session Hijacking Defense System" in r.data
     assert client.get("/missing-page").status_code == 404
 
 

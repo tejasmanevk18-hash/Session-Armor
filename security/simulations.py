@@ -3,7 +3,7 @@ Attack Simulation Lab engine.
 
 SAFETY: every simulation runs ONLY against this application, in-process, using
 Flask's test client. It creates throw-away "test" sessions, devices and keys for
-the signed-in user, sends hostile-looking requests to Session Armor's own
+the signed-in user, sends hostile-looking requests to SessionArmor - Session Hijacking Defense System's own
 endpoints, and reads back what the real security code decided. No network
 connection is opened and no third-party system is touched.
 
@@ -168,7 +168,7 @@ def _sim_session_replay(lab: Lab) -> str:
     lab.fire("Attacker", "Reuses cookie and claims the victim's device with a self-made signature", token,
              lab.proof(attacker_key, dev["device_uid"]), expect_code="INVALID_DEVICE_PROOF")
     return ("A stolen session cookie is replayed from a different machine. A normal cookie-only session would accept "
-            "it. Session Armor binds the session to a device key: the cookie alone has no device proof, and a "
+            "it. SessionArmor - Session Hijacking Defense System binds the session to a device key: the cookie alone has no device proof, and a "
             "signature made with the wrong key fails verification against the registered public key.")
 
 
@@ -326,7 +326,7 @@ def run_simulation(key: str, user) -> dict:
     elif not all_passed:
         label, attack_status = "TEST FAILED", "Attempted - stopped, but the system did not behave as expected"
     else:
-        label, attack_status = spec["label"], "Attempted - stopped by Session Armor"
+        label, attack_status = spec["label"], "Attempted - stopped by SessionArmor - Session Hijacking Defense System"
 
     codes = sorted({s["code"] for s in hostile})
     statuses = sorted({str(s["http_status"]) for s in hostile})

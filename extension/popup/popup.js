@@ -10,7 +10,7 @@ async function render() {
   let cls = "paused", title = "Paused", text = "Waiting for the first sync with the server.";
   if (s.active) { cls = "active"; title = "Protection active"; text = "Checking the sites you visit."; }
   else if (!s.enabled) { cls = "off"; title = "Switched off"; text = "You turned browser protection off."; }
-  else if (s.protectionConnected === false) { cls = "paused"; title = "Paused"; text = "Protection is disconnected in the Session Armor dashboard. Press START PROTECTION there."; }
+  else if (s.protectionConnected === false) { cls = "paused"; title = "Paused"; text = "Protection is disconnected in the SessionArmor dashboard. Press START PROTECTION there."; }
   if (s.lastError) { cls = cls === "active" ? "warn" : cls; text = s.lastError; }
   box.className = "status " + cls; $("status-title").textContent = title; $("status-text").textContent = text;
   $("enabled").checked = s.enabled;
@@ -39,7 +39,7 @@ $("pair").addEventListener("click", () => {
   chrome.permissions.request({ origins: [origin + "/*"] }, async (granted) => {
     const permissionError = chrome.runtime.lastError;
     if (permissionError || !granted) {
-      msg.textContent = permissionError?.message || "Allow access to this Session Armor server to pair.";
+      msg.textContent = permissionError?.message || "Allow access to this SessionArmor server to pair.";
       button.disabled = false;
       return;
     }
@@ -55,5 +55,5 @@ $("pair").addEventListener("click", () => {
 });
 $("enabled").addEventListener("change", async (e) => { await send({ type: "SET_ENABLED", enabled: e.target.checked }); render(); });
 $("sync-now").addEventListener("click", async () => { await send({ type: "SYNC" }); render(); });
-$("unpair").addEventListener("click", async () => { if (confirm("Unpair this browser from Session Armor?")) { await send({ type: "UNPAIR" }); render(); } });
+$("unpair").addEventListener("click", async () => { if (confirm("Unpair this browser from SessionArmor?")) { await send({ type: "UNPAIR" }); render(); } });
 render(); setInterval(render, 4000);

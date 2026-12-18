@@ -90,7 +90,7 @@ def test_dispatch_sends_generic_event_and_cleans_unregistered_fid(app, admin, tm
         notifications.dispatch_event(11, "REPLAY_DETECTED", "blocked", 1, True)
     assert len(sent) == 1
     assert set(sent[0].fids) == {_FID, _FID_2}
-    assert sent[0].data["title"] == "Session Armor – Security Alert"
+    assert sent[0].data["title"] == "SessionArmor – Security Alert"
     assert sent[0].data["body"] == (
         "Possible Session Hijacking Attempt Detected! Suspicious session activity was detected on another browser."
     )
@@ -99,7 +99,7 @@ def test_dispatch_sends_generic_event_and_cleans_unregistered_fid(app, admin, tm
     with app.app_context():
         notifications.dispatch_event(12, "SESSION_CONTEXT_MISMATCH", "info", 1, False)
         notifications.dispatch_event(13, "LOGIN_SUCCESS", "allowed", 1, False)
-    assert sent[1].data["title"] == "Session Armor – Security Alert"
+    assert sent[1].data["title"] == "SessionArmor – Security Alert"
     assert sent[2].data["title"] == "Login Successful"
 
     def send_unregistered(message, app=None):

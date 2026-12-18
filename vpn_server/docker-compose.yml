@@ -1,0 +1,21 @@
+services:
+  sessionarmor-wg-control:
+    build: .
+    network_mode: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      SESSIONARMOR_WG_CONTROL_TOKEN: "${SESSIONARMOR_WG_CONTROL_TOKEN}"
+      SESSIONARMOR_WG_INTERFACE: "wg0"
+    volumes:
+      - /lib/modules:/lib/modules:ro
+
+  adguardhome:
+    image: adguard/adguardhome:v0.107.52
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./adguard/work:/opt/adguardhome/work
+      - ./adguard/conf:/opt/adguardhome/conf
+    environment:
+      AG_HOME: /opt/adguardhome

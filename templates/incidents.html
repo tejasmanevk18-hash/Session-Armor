@@ -27,6 +27,19 @@
   {% else %}{{ empty('bi-check2-circle', 'No security alerts found', 'Run the Attack Lab to generate alerts you can review here.') }}{% endif %}
 </div>
 
+{% if mobile_incidents %}
+<div class="panel mt-3">
+  <div class="panel-head"><h2>Android incidents</h2></div>
+  <div class="table-wrap"><table class="sa-table">
+    <thead><tr><th>Incident</th><th>Type</th><th>Severity</th><th>Destination</th><th>Detected</th></tr></thead>
+    <tbody>{% for i in mobile_incidents %}
+      <tr><td class="mono">{{ i.incident_uid }}</td><td>{{ i.incident_type }}</td><td>{{ sev(i.severity) }}</td>
+        <td>{{ i.destination_host or '-' }}</td><td>{{ i.created_at|dt('%d %b, %H:%M') }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+
 <div class="offcanvas offcanvas-end" tabindex="-1" id="incident-drawer" aria-labelledby="inc-title" style="width:min(520px,100vw)">
   <div class="offcanvas-header border-bottom border-secondary-subtle"><h2 class="offcanvas-title fs-5" id="inc-title">Incident</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
   <div class="offcanvas-body" id="inc-body"></div>

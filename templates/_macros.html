@@ -59,12 +59,12 @@
   <svg class="ic {{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>
 {%- endmacro %}
 
-{# The Session Armor logo lock-up: shield-and-padlock mark + wordmark. size: sm | md | lg #}
+{# The SessionArmor logo lock-up: shield-and-padlock mark + wordmark. size: sm | md | lg #}
 {% macro brand(size='md', sub=None) -%}
   <span class="brand-lockup brand-{{ size }}">
     <img class="brand-mark" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="40" height="40">
     <span class="brand-text">
-      <span class="brand-word">Session <b>Armor</b></span>
+      <span class="brand-word">Session<b>Armor</b></span>
       {% if sub %}<span class="brand-sub">{{ sub }}</span>{% endif %}
     </span>
   </span>

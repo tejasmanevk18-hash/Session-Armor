@@ -29,7 +29,7 @@ messaging.onBackgroundMessage((payload) => {
   const data = payload.data || {};
   const path = typeof data.url === "string" && data.url.startsWith("/") && !data.url.startsWith("//")
     ? data.url : "/dashboard";
-  return self.registration.showNotification(data.title || "Session Armor", {
+  return self.registration.showNotification(data.title || "SessionArmor", {
     body: data.body || "A security event occurred.",
     icon: "/static/images/logo-512.png",
     badge: "/static/images/favicon-32.png",

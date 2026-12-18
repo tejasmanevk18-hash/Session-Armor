@@ -125,7 +125,7 @@ def build_recommendations(d: dict) -> list[str]:
     out += [
         "Serve the application only over HTTPS and set SA_ENV=production so the session cookie carries the Secure flag.",
         "Keep SA_SECRET_KEY private and rotate it if it is ever exposed (rotation signs everyone out).",
-        "Back up the PostgreSQL database and review the Security Event Logs regularly.",
+        "Back up the MySQL database and review the Security Event Logs regularly.",
         "Remember the limits: device keys protect against stolen cookies and replayed traffic, not against malware "
         "running inside a trusted browser or an already-compromised computer.",
     ]
@@ -189,8 +189,8 @@ def build_pdf(data: dict, user, generated_by: str) -> bytes:
     logo_file = Path(current_app.root_path) / "static" / "images" / "logo-512.png"
     logo = Image(str(logo_file), 17 * mm, 17 * mm) if logo_file.exists() else ""
     title_cells = [
-        Paragraph('SESSION <font color="#19D3F3">ARMOR</font>', st["title"]),
-        Paragraph("Session Hijacking Defense System - Security Report", st["subtitle"]),
+        Paragraph('Session<font color="#19D3F3">Armor</font> - Session Hijacking Defense System', st["title"]),
+        Paragraph("Security Report", st["subtitle"]),
         Paragraph(f"Period: {_esc(data['range_label'])} &nbsp;|&nbsp; Generated: {generated} "
                   f"(UTC{off // 60:+d}:{abs(off) % 60:02d}) &nbsp;|&nbsp; By: {_esc(generated_by)}", st["subtitle"]),
     ]
@@ -292,7 +292,7 @@ def build_pdf(data: dict, user, generated_by: str) -> bytes:
         story.append(Paragraph(_esc(rec), st["bullet"], bulletText="-"))
 
     story.append(Spacer(1, 10))
-    story.append(Paragraph("This report summarises data recorded by Session Armor. It is a project demonstration "
+    story.append(Paragraph("This report summarises data recorded by SessionArmor - Session Hijacking Defense System. It is a project demonstration "
                            "and does not certify production readiness.", st["small"]))
 
     buf = BytesIO()
@@ -301,11 +301,12 @@ def build_pdf(data: dict, user, generated_by: str) -> bytes:
         canvas.saveState()
         canvas.setFont("Helvetica", 7.5)
         canvas.setFillColor(MUTED)
-        canvas.drawString(18 * mm, 10 * mm, "Session Armor - Every Session. Every Threat. Under Control.")
+        canvas.drawString(18 * mm, 10 * mm, "SessionArmor - Session Hijacking Defense System")
         canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"Page {doc.page}")
         canvas.restoreState()
 
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm,
-                            bottomMargin=18 * mm, title="Session Armor Security Report", author="Session Armor")
+                            bottomMargin=18 * mm, title="SessionArmor - Session Hijacking Defense System Security Report",
+                            author="SessionArmor - Session Hijacking Defense System")
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     return buf.getvalue()

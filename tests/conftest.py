@@ -1,4 +1,4 @@
-"""Shared pytest fixtures. Runtime PostgreSQL is tested separately; tests use isolated SQLite."""
+"""Shared pytest fixtures. Runtime MySQL is tested separately; tests use isolated SQLite."""
 import os
 import re
 import sys

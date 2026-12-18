@@ -263,6 +263,74 @@ APPLICATION_TABLE_NAMES = frozenset(
     re.findall(r"CREATE TABLE IF NOT EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)", SCHEMA, re.IGNORECASE)
 )
 
+# Mobile tables are intentionally separate from the core schema so existing MySQL deployments
+# remain running until the additive mobile migration is applied explicitly.
+MOBILE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS mobile_credentials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    credential_uid TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    device_id INTEGER REFERENCES devices(id) ON DELETE SET NULL,
+    access_token_hash TEXT NOT NULL UNIQUE,
+    refresh_token_hash TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    last_seen_at TEXT,
+    revoked_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS mobile_pairing_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    request_uid TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL UNIQUE,
+    public_key TEXT,
+    device_name TEXT,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS mobile_protection_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    device_id INTEGER REFERENCES devices(id) ON DELETE SET NULL,
+    status TEXT NOT NULL DEFAULT 'disconnected',
+    tunnel_status TEXT NOT NULL DEFAULT 'off',
+    connected_at TEXT,
+    last_heartbeat_at TEXT,
+    disconnected_at TEXT,
+    disconnect_reason TEXT
+);
+
+CREATE TABLE IF NOT EXISTS mobile_incidents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    incident_uid TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    device_id INTEGER REFERENCES devices(id) ON DELETE SET NULL,
+    incident_type TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    destination_host TEXT,
+    detail TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS mobile_tunnel_peers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    device_id INTEGER REFERENCES devices(id) ON DELETE CASCADE,
+    public_key TEXT NOT NULL,
+    private_key_encrypted TEXT,
+    endpoint TEXT,
+    assigned_address TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL,
+    revoked_at TEXT,
+    UNIQUE(user_id, device_id)
+);
+"""
+
 
 class DatabaseRow(Mapping[str, Any]):
     """PyMySQL row with mapping and positional access."""
@@ -446,6 +514,15 @@ def init_db() -> None:
     elif (current_app.config.get("ENVIRONMENT") == "testing"
           and current_app.config.get("TEST_DATABASE")):
         db.executescript(SCHEMA)
+        db.executescript(MOBILE_SCHEMA)
+        device_columns = {row["name"] for row in db.execute("PRAGMA table_info(devices)")}
+        for name, declaration in (
+            ("platform", "TEXT NOT NULL DEFAULT 'browser'"),
+            ("device_type", "TEXT NOT NULL DEFAULT 'chrome'"),
+            ("last_connection_at", "TEXT"),
+        ):
+            if name not in device_columns:
+                db.execute(f"ALTER TABLE devices ADD COLUMN {name} {declaration}")
         extension_columns = {row["name"] for row in db.execute("PRAGMA table_info(extension_clients)")}
         if "device_id" not in extension_columns:
             db.execute(

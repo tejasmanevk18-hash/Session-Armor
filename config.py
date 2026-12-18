@@ -99,6 +99,14 @@ class Config:
     # --- Device verification ----------------------------------------------------
     MAX_DEVICES_PER_USER = 10
     CHALLENGE_TTL_SECONDS = 120
+    MOBILE_ACCESS_TTL_HOURS = env_int("SA_MOBILE_ACCESS_TTL_HOURS", 24)
+    MOBILE_REFRESH_TTL_DAYS = env_int("SA_MOBILE_REFRESH_TTL_DAYS", 30)
+    MOBILE_TUNNEL_ENDPOINT = os.environ.get("SA_MOBILE_TUNNEL_ENDPOINT", "").strip()
+    MOBILE_TUNNEL_PUBLIC_KEY = os.environ.get("SA_MOBILE_TUNNEL_PUBLIC_KEY", "").strip()
+    MOBILE_TUNNEL_ALLOWED_IPS = os.environ.get("SA_MOBILE_TUNNEL_ALLOWED_IPS", "0.0.0.0/0, ::/0").strip()
+    MOBILE_TUNNEL_DNS = os.environ.get("SA_MOBILE_TUNNEL_DNS", "1.1.1.1").strip()
+    MOBILE_TUNNEL_CONTROL_URL = os.environ.get("SA_MOBILE_TUNNEL_CONTROL_URL", "").strip()
+    MOBILE_TUNNEL_CONTROL_TOKEN = os.environ.get("SA_MOBILE_TUNNEL_CONTROL_TOKEN", "").strip()
 
     # Extra origins allowed to call /api/ext/* (chrome-extension:// origins are always allowed; bearer-token auth).
     EXTENSION_ORIGINS = [o.strip() for o in os.environ.get("SA_EXTENSION_ORIGINS", "").split(",") if o.strip()]

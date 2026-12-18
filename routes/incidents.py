@@ -37,7 +37,16 @@ def page():
     clause = " AND ".join(where)
     rows, page_info = paginate(f"{_COUNT} WHERE {clause}", f"{_SELECT} WHERE {clause} ORDER BY i.id DESC", args,
                                request.args.get("page", 1, type=int), 15)
-    return render_template("incidents.html", incidents=rows, page=page_info, admin=is_admin())
+    try:
+        mobile_rows = db_all(
+            "SELECT * FROM mobile_incidents WHERE user_id=? ORDER BY id DESC LIMIT 15"
+            if not is_admin() else "SELECT * FROM mobile_incidents ORDER BY id DESC LIMIT 15",
+            (g.user["id"],) if not is_admin() else (),
+        )
+    except Exception:
+        mobile_rows = []
+    return render_template("incidents.html", incidents=rows, page=page_info, admin=is_admin(),
+                           mobile_incidents=mobile_rows)
 
 
 @bp.get("/api/incidents/<int:incident_id>")

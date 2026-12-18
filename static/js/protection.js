@@ -322,10 +322,11 @@
     });
 
     const checkExtension = async () => {
-      setConnectStatus("", "Checking Chrome connection…", "Make sure the Session Armor extension is installed and enabled.");
+      setConnectStatus("", "Checking Chrome connection…", "Make sure the SessionArmor extension is installed and enabled.");
       const result = await extensionRequest({ type: "SA_EXTENSION_STATUS" });
       if (!result.ok) {
-        setConnectStatus("error", "Chrome helper not detected", "Install the extension, then return here and try again.");
+        setConnectStatus("error", "Chrome helper not detected",
+          "Install or enable the SessionArmor Chrome extension, then return here and try again. This page cannot silently install or enable a browser extension.");
         return false;
       }
       setConnectStatus(result.paired ? "paired" : "", result.paired ? "Chrome helper is paired" : "Chrome helper is installed",
@@ -368,10 +369,11 @@
           code: codeResponse.data.code,
         });
         if (!result.ok) {
-          setConnectStatus("error", "Chrome connection failed", result.message || "Install or enable the helper, then try again.");
+          setConnectStatus("error", "Chrome connection failed",
+            result.message || "Install or enable the SessionArmor Chrome extension, then try again. The website cannot silently install or enable it.");
           return;
         }
-        setConnectStatus("success", "Chrome Connected Successfully", "This browser is paired to your Session Armor account.");
+        setConnectStatus("success", "Chrome Connected Successfully", "This browser is paired to your SessionArmor account.");
         refresh();
       } catch (error) {
         setConnectStatus("error", "Chrome connection failed", error.message || "Please try again.");

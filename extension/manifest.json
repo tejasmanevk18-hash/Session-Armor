@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Session Armor Browser Protection",
-  "short_name": "Session Armor",
+  "name": "SessionArmor - Session Hijacking Defense System",
+  "short_name": "SessionArmor",
   "version": "1.0.0",
-  "description": "Warns about look-alike domains, unencrypted logins and suspicious login pages, and reports flagged hostnames to your Session Armor server. Heuristic protection only.",
+  "description": "Warns about look-alike domains, unencrypted logins and suspicious login pages, and reports flagged hostnames to your SessionArmor server. Heuristic protection only.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "alarms"],
   "host_permissions": ["https://session-armor.onrender.com/*"],
@@ -21,7 +21,7 @@
     }
   ],
   "action": {
-    "default_title": "Session Armor",
+    "default_title": "SessionArmor",
     "default_popup": "popup/popup.html",
     "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
   },

@@ -188,7 +188,7 @@
             event.data.type !== "SA_EXTENSION_RESPONSE" || event.data.request_id !== requestId) return;
         finish(null, event.data.response || { ok: false });
       };
-      const timer = setTimeout(() => finish(new Error("Session Armor extension is unavailable on this page.")), 800);
+      const timer = setTimeout(() => finish(new Error("SessionArmor extension is unavailable on this page.")), 800);
       window.addEventListener("message", receive);
       window.postMessage({ source: "session-armor-dashboard", type, request_id: requestId, ...values }, location.origin);
     });

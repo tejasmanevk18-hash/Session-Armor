@@ -1,15 +1,15 @@
-# Session Armor - Session Hijacking Defense System
+# SessionArmor - Session Hijacking Defense System
 
 *Every Session. Every Threat. Under Control.*
 
-A Flask + Aiven PostgreSQL cybersecurity application that defends against session hijacking by binding each login
+A Flask + Aiven MySQL cybersecurity application that defends against session hijacking by binding each login
 session to a cryptographic device key held in the browser, and by rejecting replayed, expired and revoked
 credentials. It includes an Attack Simulation Lab so you can demonstrate every defence live against your own
 local copy.
 
 ## 1. Project overview
 
-A normal cookie session can be stolen and reused from another machine. Session Armor adds three layers:
+A normal cookie session can be stolen and reused from another machine. SessionArmor - Session Hijacking Defense System adds three layers:
 
 1. **Server-side sessions** with random opaque identifiers. The database stores only an HMAC verifier of the
    cookie secret, never the secret. Sessions expire, idle out and can be revoked.
@@ -48,7 +48,7 @@ production product.
 
 ## 3. Technology stack
 
-HTML5, CSS3, Bootstrap 5, JavaScript, Chart.js - Python, Flask - PostgreSQL - `cryptography` (signature
+HTML5, CSS3, Bootstrap 5, JavaScript, Chart.js - Python, Flask - MySQL - `cryptography` (signature
 verification), Web Crypto API (browser), ReportLab (PDF).
 
 Bootstrap, Bootstrap Icons and Chart.js are served from the project's local `static/vendor/` assets. The interface
@@ -88,11 +88,11 @@ pip install -r requirements.txt
 ```powershell
 copy .env.example .env
 ```
-Set `SA_DATABASE_URL` in the root `.env` to the Aiven PostgreSQL URL for the `defaultdb` database.
-The URL must include `sslmode=require`. A secret key is generated into `instance\.secret_key` if omitted.
+Set `SA_DATABASE_URL` in the root `.env` to the Aiven MySQL URL for the `defaultdb` database.
+The URL must include `ssl-mode=REQUIRED`. A secret key is generated into `instance\.secret_key` if omitted.
 
 ### 4.6 Database initialisation
-Automatic. The first start connects to Aiven PostgreSQL and creates or verifies all tables, indexes and default
+Automatic. The first start connects to Aiven MySQL and verifies the existing 16 tables and default
 settings. Local development and Render both use `SA_DATABASE_URL`.
 
 ### 4.7 Start the application
@@ -130,7 +130,7 @@ simulation name, attack status, detection result, prevention result, timestamp, 
 and every request that was sent with the server's answer. Labels: BLOCKED / DETECTED / REJECTED, plus a
 pass/fail self-test.
 
-Safety: simulations run inside the server process against Session Armor only, using throw-away test sessions
+Safety: simulations run inside the server process against SessionArmor - Session Hijacking Defense System only, using throw-away test sessions
 and keys created for your account (documentation-range IP 198.51.100.23 as the "attacker"). Nothing is sent to
 any other host. Test sessions and devices are deleted after each run, but the events and incidents stay
 (labelled *Simulated*) so you can show them on the Dashboard, Security Alerts and Activity History pages. Use **Include
@@ -160,7 +160,7 @@ Suggested presentation order: register + verify a device, run the signed-request
 Session-Armor/
 ├── app.py              application factory + request pipeline (authenticate -> CSRF -> view -> headers)
 ├── config.py           environment-driven configuration and the editable settings list
-├── database.py         centralized PostgreSQL schema, indexes and helpers
+├── database.py         centralized MySQL schema, indexes and helpers
 ├── requirements.txt    Python dependencies
 ├── .env.example        configuration template
 ├── security/
@@ -169,7 +169,7 @@ Session-Armor/
 │   ├── device_verification.py ECDSA P-256 verification, registration, challenge flow
 │   ├── replay_protection.py   signed-request verification, timestamp window, nonce store
 │   ├── simulations.py         Attack Simulation Lab engine (local, in-process)
-│   ├── stats.py               dashboard / threat statistics from PostgreSQL
+│   ├── stats.py               dashboard / threat statistics from MySQL
 │   ├── reporting.py           PDF report (ReportLab)
 │   └── security_utils.py      hashing, validation, canonical message formats
 ├── routes/             Flask endpoints grouped by capability: auth/dashboard, protection/devices,
@@ -198,8 +198,7 @@ Never email an existing password.
 Welcome emails use the Login page's existing `static/images/logo.svg`. Set `SA_PUBLIC_URL` in the root `.env` to
 the public HTTPS base URL for this app so Gmail can fetch the logo and the Dashboard link resolves correctly.
 
-If the user cannot access the registered email, use the existing **Profile > Change password** option while signed
-in, or contact the system administrator for account recovery.
+If the user cannot access the registered email, contact the system administrator for account recovery.
 
 ## 10. Brand and design notes
 
@@ -214,8 +213,8 @@ in, or contact the system administrator for account recovery.
 
 ## 11. Production notes
 
-For Render, set `SA_DATABASE_URL` to the Aiven PostgreSQL connection URL in the Render environment. Local development
-loads the same setting from the root `.env`. The URL must target `defaultdb` and include `sslmode=require`. Do not
+For Render, set `SA_DATABASE_URL` to the Aiven MySQL connection URL in the Render environment. Local development
+loads the same setting from the root `.env`. The URL must target `defaultdb` and include `ssl-mode=REQUIRED`. Do not
 put the URL in Git or source code.
 
 Run behind HTTPS with a real WSGI server (for example `waitress` on Windows), set `SA_ENV=production`, set
@@ -243,7 +242,7 @@ These steps and independent testing are required before calling any deployment p
 
 The app uses Firebase Web Messaging with Firebase Installation IDs (FIDs), the current Firebase-recommended
 target identifier, plus the Firebase Admin Python SDK for delivery. FIDs are registered to the authenticated
-Session Armor user and current server session; browser-supplied user IDs are ignored. Logout removes that
+SessionArmor user and current server session; browser-supplied user IDs are ignored. Logout removes that
 session's association without revoking the browser's Firebase installation, so it can be associated again on
 the next sign-in. A FID already owned by another account cannot be claimed.
 

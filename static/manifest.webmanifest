@@ -1,6 +1,6 @@
 {
-  "name": "Session Armor",
-  "short_name": "Session Armor",
+  "name": "SessionArmor - Session Hijacking Defense System",
+  "short_name": "SessionArmor",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

@@ -104,7 +104,7 @@ async function pair(serverInput, code) {
     res = await fetch(server + "/api/ext/pair", { method: "POST", credentials: "omit", cache: "no-store", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code, name: `${browser} on ${platform}`, browser, version: chrome.runtime.getManifest().version,
         public_key: keyRecord.publicKey }) });
-  } catch (_) { return { ok: false, message: "Could not reach " + server + ". Is the Session Armor server running?" }; }
+  } catch (_) { return { ok: false, message: "Could not reach " + server + ". Is the SessionArmor server running?" }; }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) return { ok: false, message: data.message || "Pairing failed." };
   if (typeof data.device_uid !== "string" || !data.device_uid.startsWith("dev_")) {

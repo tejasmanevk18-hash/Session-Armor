@@ -16,10 +16,13 @@ from config import Config
 from security import detection_engine, notifications, session_manager
 from security.security_utils import mask_session_id, to_local
 
+OFFICIAL_PROJECT_NAME = "SessionArmor - Session Hijacking Defense System"
+SHORT_PROJECT_NAME = "SessionArmor"
+
 # Signed requests under /api/secure/ are protected by the device signature itself (which binds method, path,
 # body, nonce and time), not by a CSRF token. /api/ext/ is the browser-extension API: it never uses cookies
 # (bearer token only), so there is no ambient credential for a CSRF attack to ride on.
-CSRF_EXEMPT_PREFIXES = ("/api/secure/", "/api/ext/")
+CSRF_EXEMPT_PREFIXES = ("/api/secure/", "/api/ext/", "/api/mobile/")
 
 NAV = [
     ("dashboard.index", "Dashboard", "bi-grid-1x2"),
@@ -121,6 +124,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     @app.context_processor
     def inject_globals():
         return {
+            "official_project_name": OFFICIAL_PROJECT_NAME,
+            "short_project_name": SHORT_PROJECT_NAME,
             "csrf_token": session_manager.csrf_token,
             "current_user": g.get("user"),
             "current_session": g.get("session"),
@@ -153,10 +158,10 @@ def create_app(test_config: dict | None = None) -> Flask:
         return jsonify(ok=True, status="online")
 
     # --------------------------------------------------------------- blueprints
-    from routes import (account, auth, dashboard, devices, events, incidents, notifications as notification_routes,
+    from routes import (account, auth, dashboard, devices, events, incidents, mobile, notifications as notification_routes,
                         protection, reports, sessions, simulations)
     for module in (auth, dashboard, sessions, devices, protection, simulations, incidents, events, reports, account,
-                   notification_routes):
+                   notification_routes, mobile):
         app.register_blueprint(module.bp)
 
     # ------------------------------------------------------------- error handling
